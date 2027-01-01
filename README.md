@@ -22,7 +22,7 @@ An update of the official app broke all my saved labels and made the prints wors
 
 0. Uninstall the Fichero app (optional, but satisfying).
 1. Open the page in Chrome or Edge.
-2. Turn the printer on. You don't need the official app, but if it's still installed, close it: the printer can only be connected to one app at a time.
+2. Turn the printer on. You don't need the official app, but if it's still installed, make sure it's closed, not just in the background: the printer can only be connected to one app at a time.
 3. Tap the Bluetooth button and pick the printer.
 4. Pick your roll in the "Roll" tab, or add it with its size and color. The first time, set its alignment there too ("Print settings").
 5. Design the label, then print.
