@@ -373,7 +373,7 @@ function semerTeintes(it, canvas, ctx) {
   const fin = estFin(teintes, data, width, it.inverse);
   teintes.forEach((teinte, i) => {
     if (!teinte) return;
-    const noir = pointDeTeinte(i % width, Math.floor(i / width), fin ? 0.5 : teinte / 255);
+    const noir = pointDeTeinte(i % width, Math.floor(i / width), teinte / 255, fin);
     data[i * 4 + 3] = noir ? 255 : 0;
   });
   ctx.putImageData(pixels, 0, 0);
@@ -420,17 +420,17 @@ function estFin(teintes, data, width, inverse) {
   return aire < 4 * bord;
 }
 
-// Un point isolé chauffe trop peu et sort presque blanc : on les groupe par carrés de 2 × 2.
-const COTE_SEMIS = 2;
-
-// Un carré sur quatre, un sur deux ou trois sur quatre.
-function pointDeTeinte(x, y, teinte) {
-  const colonne = Math.floor(x / COTE_SEMIS) % 2;
-  const ligne = Math.floor(y / COTE_SEMIS) % 2;
-  if (teinte < 0.35) return colonne === 0 && ligne === 0;
-  if (teinte <= 0.65) return colonne === ligne;
-  return colonne === 1 || ligne === 1;
+// Trames choisies sur des étiquettes imprimées : serrés, des points seuls sortent bien.
+function pointDeTeinte(x, y, teinte, fin) {
+  if (fin) return (Math.floor(x / 2) + Math.floor(y / 2)) % 2 === 0;
+  if (teinte < 0.35) return tiretClair(x, y);
+  if (teinte <= 0.65) return (x + y) % 2 === 0;
+  return !tiretClair(x, y);
 }
+
+// Écartés, des points seuls chauffent trop peu et pâlissent : on en met deux à la suite,
+// dans le sens où le papier avance.
+const tiretClair = (x, y) => y % 2 === 0 && Math.floor(x / 2) % 2 === (y / 2) % 2;
 
 // ---------- Étiquette entière ----------
 
