@@ -198,7 +198,6 @@ body.imprime :is(#imprimer,#fileOk,#fileVider,#calTest,#calZero,#calOk){opacity:
   #props{grid-area:1/2/3/3}#format{grid-area:1/3/3/4}#elements{grid-area:2/1/3/2;margin-top:28px}
   main h2{margin-bottom:12px}
   .tuiles button{min-height:72px;font-size:14px;padding:4px}
-  .polices{flex-wrap:wrap;gap:2px;margin:12px 0 0!important;padding:0}.polices button{min-height:40px;padding:0 11px;font-size:17px}
   #biblio{grid-area:1/1/3/2;overflow-y:auto;padding:18px 14px;scrollbar-width:none}
   #biblio h1{display:flex;align-items:center;gap:10px;font-size:20px;padding:2px 6px 16px}#biblio h1 svg{width:18px;fill:var(--accent)}
   #liste{grid-template-columns:minmax(0,1fr);gap:2px}
@@ -211,7 +210,14 @@ body.imprime :is(#imprimer,#fileOk,#fileVider,#calTest,#calZero,#calOk){opacity:
   button:hover:not(:disabled):not(.fort):not([aria-pressed=true]){background:var(--creux)}
   .fort:hover{filter:brightness(1.07)}
 }
-@media(min-width:1000px) and (max-width:1199px){main{gap:0 26px;padding:22px 20px}.rang .qui{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;padding:6px 4px}.rang .qui .pastille{grid-row:1/3}.rang .mesures{grid-column:2}}
+@media(min-width:1000px) and (max-width:1199px){main{gap:0 26px;padding:22px 20px}}
+@media(min-width:1000px) and (max-width:1439px){.rang .qui{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;padding:6px 4px}.rang .qui .pastille{grid-row:1/3}.rang .mesures{grid-column:2}}
+/* à la souris, pas de glissement du doigt : les listes passent à la ligne au lieu de défiler */
+@media(hover:hover) and (pointer:fine){
+  #familles,.polices{flex-wrap:wrap;overflow:visible;gap:2px}
+  .polices{margin:12px 0 0!important;padding:0}.polices button{min-height:40px;padding:0 11px;font-size:17px}
+  #familles button{min-height:38px;padding:0 12px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ---------- Fenêtres et messages ---------- */
