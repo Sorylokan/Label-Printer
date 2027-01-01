@@ -20,6 +20,7 @@ An update of the official app broke all my saved labels and made the prints wors
 
 ## Use
 
+0. Uninstall the Fichero app (optional, but satisfying).
 1. Open the page in Chrome or Edge.
 2. Turn the printer on and close the official app.
 3. Tap the Bluetooth button and pick the printer.
