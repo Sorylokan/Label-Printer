@@ -1,20 +1,20 @@
 /* ---------- Couleurs : change tout d'ici ---------- */
 :root{
-  --rouleau:#dcab4c; --rouleau-ombre:#c4923a; --papier:#ece7d3; --noir:#1b2224;
+  --rouleau:#7c5e25; --rouleau-ombre:#62491b; --papier:#dcd7c2; --noir:#1b2224;
+  --fond:#1b282b; --carte:#27383b; --creux:#324649; --trait:#48605f;
+  --encre:#d5e0da; --doux:#a2b6b0;
+  --accent:#dc93b5; --sur-accent:#33111f;
+  --sur-rouleau:#efe3c6;
+  color-scheme:dark;
+}
+:root[data-theme=clair]{
+  --rouleau:#dcab4c; --rouleau-ombre:#c4923a; --papier:#ece7d3;
   --fond:#cbd8d2; --carte:#dbe4dc; --creux:#bccbc5; --trait:#9fb4ad;
   --encre:#1c3034; --doux:#41595a;
   --accent:#7a2850; --sur-accent:#f3dfe7;
   --sur-rouleau:#2b2410;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){:root{
-  --rouleau:#8a6a2c; --rouleau-ombre:#6f5421; --papier:#dcd7c2;
-  --fond:#1b282b; --carte:#27383b; --creux:#324649; --trait:#48605f;
-  --encre:#d5e0da; --doux:#a2b6b0;
-  --accent:#dc93b5; --sur-accent:#33111f;
-  --sur-rouleau:#efe3c6;
-  color-scheme:dark;
-}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -121,7 +121,7 @@ header #nom:focus{background:color-mix(in srgb,var(--sur-rouleau) 14%,transparen
 .couche .qui{flex:1;min-width:0;justify-content:flex-start;padding:0 6px 0 12px;gap:12px}
 .couche .qui span{overflow:hidden;text-overflow:ellipsis}
 .couche .qui svg.plein{fill:currentColor;stroke:none}.couche .qui img{width:24px;height:24px;object-fit:contain;flex:none}
-@media(prefers-color-scheme:dark){.couche .qui img{filter:invert(.85)}}
+:root:not([data-theme=clair]) .couche .qui img{filter:invert(.85)}
 .vide{text-align:center;padding:26px 12px;color:var(--doux)}
 .vide .ic{width:40px;height:40px;color:var(--accent)}
 #liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}

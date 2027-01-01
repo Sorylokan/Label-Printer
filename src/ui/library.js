@@ -38,5 +38,8 @@ for(const[id,k,a,b]of[["#lon","lon",10,120],["#lar","lar",12,16]])$(id).onchange
 function densite(){document.querySelectorAll("[data-d]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.d===reglages.densite))}
 document.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>{reglages.densite=+b.dataset.d;ecrire("etq.reglages",reglages);densite()});
 
+$("#theme").checked=document.documentElement.dataset.theme==="clair";
+$("#theme").onchange=e=>{const t=e.target.checked?"clair":"sombre";document.documentElement.dataset.theme=t;ecrire("etq.theme",t)};
+
 let tAvis;
 function avis(t,b,f){const a=$("#avis");a.replaceChildren(document.createTextNode(t));if(b){const n=document.createElement("button");n.textContent=b;n.onclick=()=>{a.hidden=true;f()};a.append(n)}a.hidden=false;clearTimeout(tAvis);tAvis=setTimeout(()=>a.hidden=true,b?9000:6000)}

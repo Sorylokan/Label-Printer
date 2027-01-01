@@ -18,6 +18,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-mono@6/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zilla-slab@6/600.css">
 <link rel="stylesheet" href="src/ui/styles.css">
+<!-- Ici et pas dans src/ : le thème clair doit être posé avant le premier affichage, sinon la page clignote en sombre. -->
+<script>try{if(JSON.parse(localStorage.getItem("etq.theme"))==="clair")document.documentElement.dataset.theme="clair"}catch{}</script>
 </head>
 <body data-onglet="modifier">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -108,6 +110,7 @@
       <button id="dupliquer">Dupliquer</button><button id="supprimer">Supprimer</button>
       <button id="exporter">Tout sauvegarder</button><button id="importer">Restaurer</button>
     </div>
+    <label class="bascule" style="margin-top:12px"><span>Thème clair</span><input type="checkbox" role="switch" id="theme"></label>
     <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
     <p class="note">Tout s'enregistre au fur et à mesure dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
     <p class="credit">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
