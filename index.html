@@ -9,7 +9,7 @@
   Protocole Bluetooth documenté par 0xMH : https://github.com/0xMH/fichero-printer (MIT)
   QR codes : qrcode-generator, Kazuhiko Arase (MIT)
   Icônes : Material Design Icons, pictogrammers.com (Apache 2.0)
-  Recherche d'icônes en ligne : iconify.design, l'auteur et la licence de chaque jeu sont affichés avec les résultats
+  Onglet « Custom » : iconify.design
 -->
 <link rel="icon" href="src/ui/icon.svg" type="image/svg+xml">
 <link rel="icon" href="src/ui/icon-192.png" type="image/png" sizes="192x192">
@@ -190,7 +190,7 @@
       <summary data-i18n="privacy.title">Location and internet</summary>
       <p class="note" data-i18n="privacy.location">Your phone may ask for location or for access to nearby devices. That's Android's rule for finding a printer over Bluetooth: this page never asks for your position and never reads it.</p>
       <p class="note" data-i18n="privacy.data">Nothing you create is sent anywhere: no account, no ads, no tracking.</p>
-      <p class="note" data-i18n="privacy.internet">The internet is used to open the page, load the fonts and, if you tap “Search for more icons online”, find icons. GitHub and jsDelivr host the page and the fonts: they see a visit. Iconify gets the word you search for. None of them gets your labels.</p>
+      <p class="note" data-i18n="privacy.internet">The internet is used to open the page and load the fonts. The sites that host them, GitHub and jsDelivr, see a visit, never your labels. If you add an icon from the “Custom” tab, Iconify gets its name, nothing else.</p>
     </details>
   </div>
   <div id="vueFile">
@@ -246,6 +246,16 @@
   </div>
   <div id="familles"></div>
   <div id="icones"></div>
+  <form id="custom" hidden>
+    <p class="note" data-i18n="custom.intro">Find an icon on Iconify, copy its name and paste it here. Pick a single-color or two-tone one: a multicolor icon would print all black.</p>
+    <a class="bouton" href="https://icon-sets.iconify.design/" target="_blank" rel="noopener" data-i18n="custom.open">Open Iconify</a>
+    <label for="customNom" data-i18n="custom.name">Icon name</label>
+    <div class="recherche">
+      <input id="customNom" type="text" placeholder="ant-design:bug-twotone" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button id="customValider" class="fort" data-i18n="custom.add">Add</button>
+    </div>
+    <p class="note" id="customEtat" role="status"></p>
+  </form>
 </dialog>
 
 <dialog id="changer" aria-labelledby="changerTitre">
@@ -299,7 +309,6 @@
 <script src="src/ui/geometry.js"></script>
 <script src="src/ui/scene.js"></script>
 <script src="src/ui/icon-picker.js"></script>
-<script src="src/ui/icon-online.js"></script>
 <script src="src/ui/panel.js"></script>
 <script src="src/ui/library.js"></script>
 <script src="src/ui/rolls.js"></script>

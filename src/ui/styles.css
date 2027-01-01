@@ -836,7 +836,7 @@ header #nom:focus {
   flex: none;
 }
 
-:root:not([data-theme="clair"]) :is(.couche .qui, #icones) img {
+:root:not([data-theme="clair"]) .couche .qui img {
   filter: invert(0.85);
 }
 
@@ -1058,28 +1058,24 @@ body.imprime :is(#imprimer, #fileOk, #fileVider, #calTest, #calZero, #calOk) {
   fill: currentColor;
 }
 
-#icones img {
-  width: 34px;
-  height: 34px;
-}
-
-#icones :is(p, h3, #enLigne) {
+#icones p {
   grid-column: 1/-1;
 }
 
-#icones h3 {
-  margin: 16px 0 4px;
-  font-size: 16px;
-}
-
-#enLigne {
-  margin-top: 8px;
-}
-
-#icones #chercheEnLigne {
+#custom .bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-height: 46px;
-  width: 100%;
+  margin: 16px 0;
+  border-radius: 8px;
   background: var(--creux);
+  color: inherit;
+  text-decoration: none;
+}
+
+#custom .recherche {
+  margin-top: 6px;
 }
 
 /* ---------- Téléphone et petite fenêtre : un volet à la fois ---------- */

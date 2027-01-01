@@ -413,7 +413,7 @@ function rendre(d, numero = valeurs(d)[0]) {
     else if (it.type === "trait") dessinerTrait(it, ctxCalque);
     else if (it.type === "cadre") dessinerCadre(it, ctxCalque);
 
-    // Les icônes importées avant la recherche en ligne ne sont pas en SVG : rien ne change pour elles.
+    // Les icônes importées avant l'onglet « Custom » ne sont pas en SVG : rien ne change pour elles.
     const deuxTons = it.type === "icone" && /^data:image\/svg.*opacity/.test(it.src);
     if (deuxTons) semerTeintes(calque, ctxCalque);
     binaire(calque);

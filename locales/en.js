@@ -123,21 +123,20 @@ LOCALES.en = {
   "picker.search": "Search for an icon",
   "picker.example": "Flour, cat, wifi…",
   "picker.none":
-    "No built-in icon for this word. Search online, try a more general word, or add your own (SVG, PNG, JPG) with “Image”.",
+    "No icon for this word. Try a more general one, get one from Iconify in the “Custom” tab, or add your own (SVG, PNG, JPG) with “Image”.",
   "picker.unreadable": "This image couldn't be read. Try SVG, PNG or JPG.",
 
-  // Recherche d'icônes en ligne
-  "online.search": "Search for more icons online",
-  "online.hint":
-    "Sends the word “{word}” to Iconify, a free icon library. English words work best.",
-  "online.searching": "Searching…",
-  "online.found.one": "{n} icon found online for “{word}”.",
-  "online.found.other": "{n} icons found online for “{word}”.",
-  "online.unreachable":
-    "Online search isn't answering. Check your connection and try again. The built-in icons still work.",
-  "online.twoTone": "Two-tone",
-  "online.oneTone": "Single color",
-  "online.credits": "Icon sets: {list}.",
+  // Onglet Custom : une icône d'Iconify
+  "custom.intro":
+    "Find an icon on Iconify, copy its name and paste it here. Pick a single-color or two-tone one: a multicolor icon would print all black.",
+  "custom.open": "Open Iconify",
+  "custom.name": "Icon name",
+  "custom.add": "Add",
+  "custom.loading": "Loading…",
+  "custom.unknown":
+    "Iconify doesn't know this icon. Check the name: it looks like ant-design:bug-twotone.",
+  "custom.unreachable":
+    "Iconify isn't answering. Check your connection and try again. The built-in icons still work.",
 
   // Rouleaux
   "roll.add": "Add a roll",
@@ -239,7 +238,7 @@ LOCALES.en = {
     "Your phone may ask for location or for access to nearby devices. That's Android's rule for finding a printer over Bluetooth: this page never asks for your position and never reads it.",
   "privacy.data": "Nothing you create is sent anywhere: no account, no ads, no tracking.",
   "privacy.internet":
-    "The internet is used to open the page, load the fonts and, if you tap “Search for more icons online”, find icons. GitHub and jsDelivr host the page and the fonts: they see a visit. Iconify gets the word you search for. None of them gets your labels.",
+    "The internet is used to open the page and load the fonts. The sites that host them, GitHub and jsDelivr, see a visit, never your labels. If you add an icon from the “Custom” tab, Iconify gets its name, nothing else.",
 
   // File d'impression. {icon} est le dessin du bouton
   "queue.title": "Queue",
@@ -296,6 +295,7 @@ LOCALES.en = {
   "family.outdoors": "Outdoors",
   "family.office": "Office",
   "family.symbols": "Symbols",
+  "family.custom": "Custom",
 
   // Icônes : le premier nom s'affiche, les suivants servent à la recherche
   "icon.food-apple": "apple, fruit",
