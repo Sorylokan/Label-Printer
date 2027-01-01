@@ -14,6 +14,8 @@ No account, no tracking, no location permission. Labels stay in your browser, an
 4. Pick your roll in the "Rouleau" tab, or add it with its size and colour. The first time, set its alignment there too ("Réglages d'impression").
 5. Design the label, then print.
 
+On Android, Chrome's menu can install the page as an app. It still needs a connection to open.
+
 Clearing the browser's data deletes the labels: save them to a file now and then ("Tout sauvegarder").
 
 ## Features
