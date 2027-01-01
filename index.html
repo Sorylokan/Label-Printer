@@ -150,13 +150,12 @@
 
 <dialog id="cal" aria-labelledby="calTitre">
   <h2 id="calTitre">Régler l'alignement</h2>
-  <p id="calAide"></p>
-  <div id="calSuite">
-    <div id="calEtq" tabindex="0" role="application" aria-label="Étiquette de test, flèches pour déplacer le dessin"><canvas id="calDessin"></canvas></div>
-    <div class="pas"><button data-cal="-1,0" aria-label="Déplacer vers la gauche">←</button><output id="calX"></output><button data-cal="1,0" aria-label="Déplacer vers la droite">→</button></div>
-    <div class="pas"><button data-cal="0,-1" aria-label="Déplacer vers le haut">↑</button><output id="calY"></output><button data-cal="0,1" aria-label="Déplacer vers le bas">↓</button></div>
-  </div>
-  <button id="calTest"></button>
+  <p id="calAide">Imprime un test et tiens l'étiquette avec le mot «&nbsp;haut&nbsp;» en haut à gauche. Si la croix est trop à droite, pousse-la vers la gauche, puis réimprime.</p>
+  <div id="calEtq" tabindex="0" role="application" aria-label="Décalage de l'impression, flèches pour pousser"><canvas id="calDessin"></canvas></div>
+  <div class="pas"><button data-cal="-1,0" aria-label="Pousser vers la gauche">←</button><output id="calX"></output><button data-cal="1,0" aria-label="Pousser vers la droite">→</button></div>
+  <div class="pas"><button data-cal="0,-1" aria-label="Pousser vers le haut">↑</button><output id="calY"></output><button data-cal="0,1" aria-label="Pousser vers le bas">↓</button></div>
+  <p class="note" id="calRepere"></p>
+  <button id="calTest">Imprimer un test</button>
   <p class="note" id="calMsg" role="status"></p>
   <div class="fin"><button id="calZero" class="nu" aria-label="Remettre la correction à zéro">À zéro</button><span class="g"></span><button id="calFermer" class="nu">Annuler</button><button id="calOk">Enregistrer</button></div>
 </dialog>

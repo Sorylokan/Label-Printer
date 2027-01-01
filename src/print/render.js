@@ -83,12 +83,17 @@ function rendre(d,num=valeurs(d)[0]){
   }
   return c;
 }
-function mire(){                             // croix graduée en mm, jusqu'aux bords ; un trait plus long tous les 5 mm
-  const c=toile(W(),TETE),x=c.getContext("2d"),cx=W()/2,cy=TETE/2;x.fillStyle="#000";
-  x.fillRect(0,cy-1,W(),2);x.fillRect(cx-1,0,2,TETE);
-  for(let n=1;n*DPM<Math.max(cx,cy);n++){const l=n%5?4:9;for(const s of[-1,1]){x.fillRect(cx+s*n*DPM-1,cy-l,2,2*l);x.fillRect(cx-l,cy+s*n*DPM-1,2*l,2)}}
-  x.font="700 16px Barlow,sans-serif";x.fillText("haut",Math.max(2,cx-88),cy-16);binaire(c);return c;
+/* Croix graduée en mm, numérotée tous les 5 mm depuis son centre (cx, cy). Elle va toujours jusqu'aux bords, où que soit le centre. */
+function croixGraduee(w,h,cx,cy){
+  const c=toile(w,h),x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,cy-1,w,2);x.fillRect(cx-1,0,2,h);x.font="700 14px Barlow,sans-serif";
+  for(let n=1;n*DPM<w+h;n++)for(const s of[-1,1]){
+    const l=n%5?4:8,X=cx+s*n*DPM,Y=cy+s*n*DPM;x.fillRect(X-1,cy-l,2,2*l);x.fillRect(cx-l,Y-1,2*l,2);
+    if(n%5===0){x.textAlign=s>0?"right":"left";x.fillText(n,X-s*3,cy+20);x.textAlign="left";   // côté croix, pour rester lisible au bord
+      x.fillText(n,cx+11,Y+5)}
+  }
+  x.textAlign="right";x.font="700 16px Barlow,sans-serif";x.fillText("haut",cx-12,cy-16);binaire(c);return c;
 }
+const mire=(dx,dy)=>croixGraduee(W(),TETE,W()/2+dx,TETE/2+dy);
 /* Dessin -> lignes de 12 octets. La gauche du dessin sort en premier. */
 function trame(c,dx,dy){
   const w=c.width,p=c.getContext("2d").getImageData(0,0,w,TETE).data,o=new Uint8Array(w*12);

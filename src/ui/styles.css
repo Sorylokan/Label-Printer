@@ -223,11 +223,11 @@ dialog h2{margin-bottom:12px;outline:0!important}
 #rCouleurs{display:flex;flex-wrap:wrap;gap:10px;padding:4px 2px}#rCouleurs button{width:44px;min-height:34px;padding:0;border-radius:5px}
 #rCouleurs [aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}
 #calAide{margin:0 0 14px}
-#calEtq{background:var(--papier);border-radius:8px;overflow:hidden;cursor:grab;touch-action:none;box-shadow:0 0 0 1px var(--trait)}
+#calEtq{background:var(--creux);border-radius:8px;overflow:hidden;cursor:grab;touch-action:none}
 #calEtq:active{cursor:grabbing}
 #calDessin{display:block;width:100%;image-rendering:pixelated}
-#calSuite{margin-bottom:14px}#calSuite .pas{display:flex;margin-top:8px}#calSuite .pas button{width:56px}#calSuite .pas output{flex:1;font:inherit}
-#calTest{width:100%}#cal .fin .nu{padding:0 8px}
+#cal .pas{display:flex;margin-top:8px}#cal .pas button{width:56px}#cal .pas output{flex:1;font:inherit}
+#calTest{width:100%;margin-top:14px}#cal .fin .nu{padding:0 8px}
 .fin{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
 #avis{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--encre);color:var(--panneau);border-radius:10px;padding:10px 10px 10px 16px;min-height:52px;width:max-content;max-width:calc(100vw - 24px);display:flex;gap:14px;align-items:center;z-index:9}
 #avis button{background:none!important;color:inherit;font-weight:600;min-height:38px;padding:0 10px;text-decoration:underline;text-underline-offset:4px}
