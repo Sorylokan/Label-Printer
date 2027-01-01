@@ -365,23 +365,59 @@ function dessinerIcone(it, ctx) {
 }
 
 // Une partie translucide devient un semis de points, comme un gris de journal.
-// Il faut des voisins de même teinte : sinon c'est un bord lissé, que binaire() tranchera.
-function semerTeintes(canvas, ctx) {
+function semerTeintes(it, canvas, ctx) {
   const { width, height } = canvas;
   const pixels = ctx.getImageData(0, 0, width, height);
   const { data } = pixels;
-  const opacites = new Uint8Array(width * height);
-  for (let i = 0; i < opacites.length; i++) opacites[i] = data[i * 4 + 3];
-  const pareils = (i, j) => Math.abs(opacites[i] - opacites[j]) <= 8;
-
-  for (let i = 0; i < opacites.length; i++) {
-    const teinte = opacites[i] / 255;
-    if (teinte < 0.05 || teinte > 0.95) continue;
-    if (!pareils(i, i - 1) && !pareils(i, i + 1)) continue;
-    if (!pareils(i, i - width) && !pareils(i, i + width)) continue;
-    data[i * 4 + 3] = pointDeTeinte(i % width, Math.floor(i / width), teinte) ? 255 : 0;
-  }
+  const teintes = reperer(data, width);
+  const fin = estFin(teintes, data, width, it.inverse);
+  teintes.forEach((teinte, i) => {
+    if (!teinte) return;
+    const noir = pointDeTeinte(i % width, Math.floor(i / width), fin ? 0.5 : teinte / 255);
+    data[i * 4 + 3] = noir ? 255 : 0;
+  });
   ctx.putImageData(pixels, 0, 0);
+}
+
+// Rend la teinte de chaque point translucide, et 0 pour les autres.
+function reperer(data, width) {
+  const opacites = new Uint8Array(data.length / 4);
+  for (let i = 0; i < opacites.length; i++) opacites[i] = data[i * 4 + 3];
+
+  // Il faut des voisins de même teinte : sinon c'est un bord lissé, pas une zone translucide.
+  const pareils = (i, j) => Math.abs(opacites[i] - opacites[j]) <= 8;
+  const interieur = opacites.map((opacite, i) => {
+    if (opacite < 13 || opacite > 242) return 0;
+    const surLaLigne = pareils(i, i - 1) || pareils(i, i + 1);
+    const surLaColonne = pareils(i, i - width) || pareils(i, i + width);
+    return surLaLigne && surLaColonne ? opacite : 0;
+  });
+
+  // Le bord lissé d'une zone en fait partie : sans lui, un trait fin perdrait un tiers de sa largeur.
+  return interieur.map((teinte, i) => {
+    if (teinte || !opacites[i]) return teinte;
+    const voisine = Math.max(
+      interieur[i - 1] || 0,
+      interieur[i + 1] || 0,
+      interieur[i - width] || 0,
+      interieur[i + width] || 0,
+    );
+    return opacites[i] >= voisine / 2 && opacites[i] <= voisine ? voisine : 0;
+  });
+}
+
+// Dans un trait de moins de 8 points de large, un semis clair ne laisserait presque rien.
+// Seul compte le bord qui touche le fond : une zone cernée par le dessin se lit déjà.
+function estFin(teintes, data, width, inverse) {
+  const estFond = (i) => !teintes[i] && data[i * 4 + 3] >= 128 === Boolean(inverse);
+  let aire = 0;
+  let bord = 0;
+  teintes.forEach((teinte, i) => {
+    if (!teinte) return;
+    aire++;
+    if (estFond(i - 1) || estFond(i + 1) || estFond(i - width) || estFond(i + width)) bord++;
+  });
+  return aire < 4 * bord;
 }
 
 // Un point isolé chauffe trop peu et sort presque blanc : on les groupe par carrés de 2 × 2.
@@ -420,7 +456,7 @@ function rendre(d, numero = valeurs(d)[0]) {
 
     // Les icônes importées avant l'onglet « Custom » ne sont pas en SVG : rien ne change pour elles.
     const deuxTons = it.type === "icone" && /^data:image\/svg.*opacity/.test(it.src);
-    if (deuxTons) semerTeintes(calque, ctxCalque);
+    if (deuxTons) semerTeintes(it, calque, ctxCalque);
     binaire(calque);
     ctx.drawImage(calque, 0, 0);
   }
