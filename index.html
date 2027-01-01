@@ -150,16 +150,15 @@
 
 <dialog id="cal" aria-labelledby="calTitre">
   <h2 id="calTitre">Régler l'alignement</h2>
-  <ol>
-    <li>Imprime la croix de test.<br><button id="calTest" style="margin-top:8px">Imprimer la croix</button></li>
-    <li>Tiens l'étiquette avec le mot «&nbsp;haut&nbsp;» en haut à gauche, puis place la croix là où elle est sortie en vrai.
-      <div id="calEtq" tabindex="0" role="application" aria-label="Position de la croix, flèches pour déplacer"><span id="calHaut">haut</span><div id="calCroix"></div></div>
-      <label class="mesure">Du bord gauche au centre (mm)<input type="number" inputmode="decimal" id="calX" step="any"></label>
-      <label class="mesure">Du bord haut au centre (mm)<input type="number" inputmode="decimal" id="calY" step="any"></label></li>
-    <li>Vérifie : la croix doit tomber au milieu.<br><button id="calVerif" style="margin-top:8px">Imprimer avec correction</button></li>
-  </ol>
-  <p class="note" id="calMsg" role="status" style="margin:0 0 12px"></p>
-  <div class="fin"><button id="calZero" class="nu">Remettre à zéro</button><button id="calFermer">Annuler</button><button id="calOk" class="fort">Enregistrer</button></div>
+  <p id="calAide"></p>
+  <div id="calSuite">
+    <div id="calEtq" tabindex="0" role="application" aria-label="Étiquette de test, flèches pour déplacer le dessin"><canvas id="calDessin"></canvas></div>
+    <div class="pas"><button data-cal="-1,0" aria-label="Déplacer vers la gauche">←</button><output id="calX"></output><button data-cal="1,0" aria-label="Déplacer vers la droite">→</button></div>
+    <div class="pas"><button data-cal="0,-1" aria-label="Déplacer vers le haut">↑</button><output id="calY"></output><button data-cal="0,1" aria-label="Déplacer vers le bas">↓</button></div>
+  </div>
+  <button id="calTest"></button>
+  <p class="note" id="calMsg" role="status"></p>
+  <div class="fin"><button id="calZero" class="nu" aria-label="Remettre la correction à zéro">À zéro</button><span class="g"></span><button id="calFermer" class="nu">Annuler</button><button id="calOk">Enregistrer</button></div>
 </dialog>
 <dialog id="choixIcone" aria-label="Choisir une icône">
   <div style="display:flex;gap:8px"><input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off"><button id="fermeIcone">Fermer</button></div>

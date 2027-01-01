@@ -83,10 +83,11 @@ function rendre(d,num=valeurs(d)[0]){
   }
   return c;
 }
-function mire(){
+function mire(){                             // croix graduée en mm, jusqu'aux bords ; un trait plus long tous les 5 mm
   const c=toile(W(),TETE),x=c.getContext("2d"),cx=W()/2,cy=TETE/2;x.fillStyle="#000";
-  x.fillRect(cx-1,cy-32,2,64);x.fillRect(cx-32,cy-1,64,2);
-  x.font="700 16px Barlow,sans-serif";x.fillText("haut",Math.max(4,cx-88),cy-14);binaire(c);return c;
+  x.fillRect(0,cy-1,W(),2);x.fillRect(cx-1,0,2,TETE);
+  for(let n=1;n*DPM<Math.max(cx,cy);n++){const l=n%5?4:9;for(const s of[-1,1]){x.fillRect(cx+s*n*DPM-1,cy-l,2,2*l);x.fillRect(cx-l,cy+s*n*DPM-1,2*l,2)}}
+  x.font="700 16px Barlow,sans-serif";x.fillText("haut",Math.max(2,cx-88),cy-16);binaire(c);return c;
 }
 /* Dessin -> lignes de 12 octets. La gauche du dessin sort en premier. */
 function trame(c,dx,dy){
