@@ -1,6 +1,6 @@
 {
-  "name": "Étiqueteuse",
-  "short_name": "Étiqueteuse",
+  "name": "Label Printer",
+  "short_name": "Label Printer",
   "description": "Créer et imprimer des étiquettes sur l'imprimante Fichero.",
   "lang": "fr",
   "start_url": "./",
