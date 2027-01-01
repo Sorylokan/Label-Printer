@@ -1,8 +1,8 @@
-# Mon étiqueteuse
+# Label Printer
 
 A web page to design and print labels on the Fichero Bluetooth label printer sold by Action (a rebranded AiYin D11s), without the official app. The interface is in French.
 
-**Open it: https://sorylokan.github.io/fichero/**
+**Open it: https://sorylokan.github.io/label-printer/**
 
 No account, no tracking, no location permission. Labels stay in your browser, and you can save them to a file.
 
