@@ -836,7 +836,7 @@ header #nom:focus {
   flex: none;
 }
 
-:root:not([data-theme="clair"]) .couche .qui img {
+:root:not([data-theme="clair"]) :is(.couche .qui, #icones) img {
   filter: invert(0.85);
 }
 
@@ -1049,6 +1049,7 @@ body.imprime :is(#imprimer, #fileOk, #fileVider, #calTest, #calZero, #calOk) {
   padding: 0;
   min-height: 62px;
   background: none;
+  outline-offset: -2px; /* la grille défile : un contour extérieur serait coupé */
 }
 
 #icones svg {
@@ -1057,8 +1058,28 @@ body.imprime :is(#imprimer, #fileOk, #fileVider, #calTest, #calZero, #calOk) {
   fill: currentColor;
 }
 
-#icones p {
+#icones img {
+  width: 34px;
+  height: 34px;
+}
+
+#icones :is(p, h3, #enLigne) {
   grid-column: 1/-1;
+}
+
+#icones h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+
+#enLigne {
+  margin-top: 8px;
+}
+
+#icones #chercheEnLigne {
+  min-height: 46px;
+  width: 100%;
+  background: var(--creux);
 }
 
 /* ---------- Téléphone et petite fenêtre : un volet à la fois ---------- */

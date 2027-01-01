@@ -364,6 +364,33 @@ function dessinerIcone(it, ctx) {
   ctx.globalCompositeOperation = "source-over";
 }
 
+// Une partie translucide devient un semis de points, comme un gris de journal.
+// Il faut des voisins de même teinte : sinon c'est un bord lissé, que binaire() tranchera.
+function semerTeintes(canvas, ctx) {
+  const { width, height } = canvas;
+  const pixels = ctx.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  const opacites = new Uint8Array(width * height);
+  for (let i = 0; i < opacites.length; i++) opacites[i] = data[i * 4 + 3];
+  const pareils = (i, j) => Math.abs(opacites[i] - opacites[j]) <= 8;
+
+  for (let i = 0; i < opacites.length; i++) {
+    const teinte = opacites[i] / 255;
+    if (teinte < 0.05 || teinte > 0.95) continue;
+    if (!pareils(i, i - 1) && !pareils(i, i + 1)) continue;
+    if (!pareils(i, i - width) && !pareils(i, i + width)) continue;
+    data[i * 4 + 3] = pointDeTeinte(i % width, Math.floor(i / width), teinte) ? 255 : 0;
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+// Un point sur quatre, un sur deux ou trois sur quatre.
+function pointDeTeinte(x, y, teinte) {
+  if (teinte < 0.35) return x % 2 === 0 && y % 2 === 0;
+  if (teinte <= 0.65) return (x + y) % 2 === 0;
+  return x % 2 === 1 || y % 2 === 1;
+}
+
 // ---------- Étiquette entière ----------
 
 function rendre(d, numero = valeurs(d)[0]) {
@@ -386,6 +413,9 @@ function rendre(d, numero = valeurs(d)[0]) {
     else if (it.type === "trait") dessinerTrait(it, ctxCalque);
     else if (it.type === "cadre") dessinerCadre(it, ctxCalque);
 
+    // Les icônes importées avant la recherche en ligne ne sont pas en SVG : rien ne change pour elles.
+    const deuxTons = it.type === "icone" && /^data:image\/svg.*opacity/.test(it.src);
+    if (deuxTons) semerTeintes(calque, ctxCalque);
     binaire(calque);
     ctx.drawImage(calque, 0, 0);
   }

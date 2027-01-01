@@ -21,12 +21,14 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 ## Location and internet
 
 - **Location**: the page never asks for your position and never reads it. Android 11 and older require the location permission to search for any Bluetooth device, so Chrome may ask for it. Android 12 and newer ask for "Nearby devices" instead.
-- **Internet**: it's a web page, so it needs a connection to open and to load its fonts (from jsDelivr). The icons are already in the page. Once it's open, you can keep designing and printing offline.
+- **Internet**: it's a web page, so it needs a connection to open and to load its fonts (from jsDelivr). The 216 built-in icons are already in the page. Once it's open, you can keep designing and printing offline.
+- **Online icon search**: only if you tap "Search for more icons online". The word you typed is sent to [Iconify](https://iconify.design), nothing else. The icon you pick is copied into the label, so it stays there offline.
 - GitHub and jsDelivr see a visit, as with any website, but never your labels.
 
 ## Features
 
 - Text, QR codes, icons, images, frames and lines
+- 216 built-in icons, and many more through an online search. Two-tone icons print their light part as a dot pattern
 - 14 fonts, and text that grows to fill its box
 - 8 line styles: solid, dashed, dotted, dash-dot, double, wave, zigzag, square
 - Rotation and mirroring (except QR codes, which stay upright so phones can read them)
@@ -59,6 +61,7 @@ Copy `locales/en.js`, translate the texts on the right, then add the language to
 - Printer protocol: [0xMH/fichero-printer](https://github.com/0xMH/fichero-printer) (MIT)
 - QR codes: qrcode-generator by Kazuhiko Arase (MIT)
 - Icons: [Material Design Icons](https://pictogrammers.com) by Pictogrammers (Apache 2.0)
+- Online icon search: [Iconify](https://iconify.design). Only icon sets with a free license are shown, with their author and license listed under the results
 - Code written with the help of Claude
 
 Personal project, not affiliated with Action, Fichero or AiYin.

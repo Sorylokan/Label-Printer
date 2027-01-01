@@ -124,8 +124,21 @@ LOCALES.fr = {
   "picker.search": "Chercher une icône",
   "picker.example": "Farine, chat, wifi…",
   "picker.none":
-    "Aucune icône pour ce mot. Essaie un mot plus général, ou ajoute la tienne (SVG, PNG, JPG) avec « Image ».",
+    "Aucune icône fournie pour ce mot. Cherche en ligne, essaie un mot plus général, ou ajoute la tienne (SVG, PNG, JPG) avec « Image ».",
   "picker.unreadable": "Cette image n'a pas pu être lue. Essaie en SVG, PNG ou JPG.",
+
+  // Recherche d'icônes en ligne
+  "online.search": "Chercher plus d'icônes en ligne",
+  "online.hint":
+    "Envoie le mot « {word} » à Iconify, une bibliothèque d'icônes libres. Les mots anglais marchent mieux.",
+  "online.searching": "Recherche…",
+  "online.found.one": "{n} icône trouvée en ligne pour « {word} ».",
+  "online.found.other": "{n} icônes trouvées en ligne pour « {word} ».",
+  "online.unreachable":
+    "La recherche en ligne ne répond pas. Vérifie ta connexion et réessaie. Les icônes fournies marchent toujours.",
+  "online.twoTone": "Deux tons",
+  "online.oneTone": "Une couleur",
+  "online.credits": "Jeux d'icônes : {list}.",
 
   // Rouleaux
   "roll.add": "Ajouter un rouleau",
@@ -229,7 +242,7 @@ LOCALES.fr = {
     "Ton téléphone peut demander la localisation ou l'accès aux appareils à proximité. C'est la règle d'Android pour chercher une imprimante en Bluetooth : cette page ne demande et ne lit jamais ta position.",
   "privacy.data": "Rien de ce que tu crées n'est envoyé : pas de compte, pas de pub, pas de suivi.",
   "privacy.internet":
-    "Internet sert à ouvrir la page et à charger les polices, rien d'autre. Les sites qui les hébergent, GitHub et jsDelivr, voient une visite, jamais tes étiquettes.",
+    "Internet sert à ouvrir la page, à charger les polices et, si tu appuies sur « Chercher plus d'icônes en ligne », à trouver des icônes. GitHub et jsDelivr hébergent la page et les polices : ils voient une visite. Iconify reçoit le mot cherché. Aucun ne reçoit tes étiquettes.",
 
   // File d'impression. {icon} est le dessin du bouton
   "queue.title": "File",

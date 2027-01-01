@@ -91,7 +91,9 @@ function boutonIcone(nom) {
 }
 
 function grilleIcones() {
-  const recherche = sansAccents($("#chercheIcone").value.trim());
+  demandes++; // abandonne une recherche en ligne encore en cours
+  const mot = $("#chercheIcone").value.trim();
+  const recherche = sansAccents(mot);
   const noms = recherche
     ? Object.keys(ICONES).filter((nom) =>
         sansAccents(`${t(`icon.${nom}`)} ${nom}`).includes(recherche),
@@ -102,6 +104,7 @@ function grilleIcones() {
   );
   $("#icones").innerHTML =
     noms.map(boutonIcone).join("") || `<p class="note">${t("picker.none")}</p>`;
+  if (recherche) proposerEnLigne(mot);
 }
 
 function choisirIcone(suite) {
