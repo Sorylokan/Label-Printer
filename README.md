@@ -25,7 +25,7 @@ An update of the official app broke all my saved labels and made the prints wors
 2. Turn the printer on. You don't need the official app, but if it's still installed, make sure it's closed, not just in the background: the printer can only be connected to one app at a time.
 3. Tap the Bluetooth button and pick the printer.
 4. Pick your roll in the "Roll" tab, or add it with its size and color. The first time, set its alignment there too ("Print settings").
-   **Don't aim for edge-to-edge printing.** The print head is only 12 mm wide, so a wider label always keeps a blank strip along one long edge: about 2 mm on a 14 mm label. You can print right up to the other edge, but no setting will remove that strip.
+   **Don't aim for edge-to-edge printing.** You can print right up to the right end of the label, but the left end, which comes out first, always keeps a blank strip of about 1 mm: the printer starts a little late and can't pull the paper back. No setting will remove it. On labels wider than 12 mm, the top and bottom keep a blank strip too, because the print head is 12 mm wide.
 5. Design the label, then print.
 
 On Android, Chrome's menu can install the page as an app. It still needs a connection to open.
