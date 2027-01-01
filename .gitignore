@@ -1,0 +1,14 @@
+# Private working notes
+/CLAUDE.md
+/origins.md
+**/!Dev_Files/
+
+# Backups
+*.old
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

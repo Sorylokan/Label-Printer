@@ -1,0 +1,46 @@
+# Mon étiqueteuse
+
+A web page to design and print labels on the Fichero Bluetooth label printer sold by Action (a rebranded AiYin D11s), without the official app. The interface is in French.
+
+**Open it: https://sorylokan.github.io/fichero/**
+
+No account, no tracking, no location permission. Labels stay in your browser, and you can save them to a file.
+
+## Use
+
+1. Open the page in Chrome or Edge, on Android or a computer. Firefox, Safari and iPhone browsers don't support Web Bluetooth.
+2. Turn the printer on and close the official app.
+3. Tap the Bluetooth button and pick the printer.
+4. The first time, set the alignment in the "Format" tab.
+5. Design the label, then print.
+
+Clearing the browser's data deletes the labels: save them to a file now and then ("Tout sauvegarder").
+
+## Features
+
+- Text, QR codes, icons, images, frames and lines
+- Text that grows to fill its box
+- Rotation and mirroring (except QR codes, which stay upright so phones can read them)
+- Layers, locking, undo and redo
+- Alignment correction with a test cross
+- The preview shows the dots sent to the printer
+
+## Run locally
+
+Plain HTML, CSS and JavaScript, no build step. Serve the folder, e.g. `npx serve .`: Web Bluetooth needs `localhost` or `https`.
+
+- `src/data/`: icons, label storage
+- `src/print/`: rendering to dots, Bluetooth
+- `src/ui/`: the page
+- `src/lib/`: QR code library
+
+The scripts share their variables, so their order in `index.html` matters.
+
+## Credits
+
+- Printer protocol: [0xMH/fichero-printer](https://github.com/0xMH/fichero-printer) (MIT)
+- QR codes: qrcode-generator by Kazuhiko Arase (MIT)
+- Icons: [Material Design Icons](https://pictogrammers.com) by Pictogrammers (Apache 2.0)
+- Code written with the help of Claude
+
+Personal project, not affiliated with Action, Fichero or AiYin.

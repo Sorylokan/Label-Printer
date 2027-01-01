@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Mon étiqueteuse</title>
+<!--
+  Éditeur d'étiquettes pour l'imprimante Fichero D11s (AiYin D11s), sans appli ni serveur.
+  Protocole Bluetooth documenté par 0xMH : https://github.com/0xMH/fichero-printer (MIT)
+  QR codes : qrcode-generator, Kazuhiko Arase (MIT)
+  Icônes : Material Design Icons, pictogrammers.com (Apache 2.0)
+-->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@6/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@6/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@6/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-mono@6/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zilla-slab@6/600.css">
+<link rel="stylesheet" href="src/ui/styles.css">
+</head>
+<body data-onglet="modifier">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-texte" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v2M14 20h2M19 19h1v1"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2-2 5 4"/><circle cx="15.5" cy="9.5" r="1"/></symbol>
+<symbol id="i-cadre" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4"/></symbol>
+<symbol id="i-trait" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-crayon" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+<symbol id="i-regle" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="9" rx="2"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></symbol>
+<symbol id="i-pile" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="3"/><path d="M5.5 7h13M8 4h8"/></symbol>
+<symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+<symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></symbol>
+<symbol id="i-annuler" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+<symbol id="i-retablir" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></symbol>
+<symbol id="i-gauche" viewBox="0 0 24 24"><path d="M4 6h16M4 12h9M4 18h13"/></symbol>
+<symbol id="i-centre" viewBox="0 0 24 24"><path d="M4 6h16M8 12h8M6 18h12"/></symbol>
+<symbol id="i-droite" viewBox="0 0 24 24"><path d="M4 6h16M11 12h9M7 18h13"/></symbol>
+<symbol id="i-milieu" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="i-plein" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
+<symbol id="i-copie" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></symbol>
+<symbol id="i-oter" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-doigt" viewBox="0 0 24 24"><path d="M9 12V5a1.5 1.5 0 0 1 3 0v6l5 1a2 2 0 0 1 2 2c0 4-2 7-5 7h-2c-2 0-3-1-4-3l-3-4a1.500 1.500 0 0 1 2-2z"/></symbol>
+<symbol id="i-icone" viewBox="0 0 24 24"><path d="m12 3 2.700 5.600 6.300.9-4.500 4.300 1 6.200-5.500-2.900L6.500 20l1-6.200L3 9.500l6.300-.9z"/></symbol>
+<symbol id="i-tourner" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10A7.500 7.500 0 1 0 19.500 14"/></symbol>
+<symbol id="i-tourner-g" viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10A7.500 7.500 0 1 1 4.500 14"/></symbol>
+<symbol id="i-miroirh" viewBox="0 0 24 24"><path d="M12 3v18M9 7v10H3zM15 7v10h6z"/></symbol>
+<symbol id="i-miroirv" viewBox="0 0 24 24"><path d="M3 12h18M7 9h10V3zM7 15h10v6z"/></symbol>
+<symbol id="i-couches" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></symbol>
+<symbol id="i-haut" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+<symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+<symbol id="i-verrou" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="i-libre" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.500-2"/></symbol>
+</defs></svg>
+
+<div id="haut">
+  <header>
+    <input id="nom" aria-label="Nom de l'étiquette" maxlength="60" enterkeyhint="done">
+    <button id="etat" aria-label="Connecter l'imprimante"><svg class="ic"><use href="#i-bt"/></svg><span id="etatTxt">Connecter</span></button>
+    <button class="fort" id="imprimer"><svg class="ic"><use href="#i-imprimer"/></svg>Imprimer</button>
+  </header>
+  <div id="scene">
+    <div id="rouleau">
+      <div class="voisine" id="vg"></div><div class="voisine" id="vd"></div>
+      <div class="etq" id="etq"><div id="zone"><canvas id="rendu"></canvas><div id="calque"></div></div></div>
+    </div>
+  </div>
+  <div id="barre">
+    <button class="rond" id="annuler" aria-label="Annuler" title="Annuler (Ctrl+Z)"><svg class="ic"><use href="#i-annuler"/></svg></button>
+    <button class="rond" id="retablir" aria-label="Rétablir" title="Rétablir (Ctrl+Y)"><svg class="ic"><use href="#i-retablir"/></svg></button>
+    <p id="cote"></p>
+    <span class="pas" title="Nombre de copies"><button data-pas="copies,-1" aria-label="Une copie de moins">−</button><input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies"><button data-pas="copies,1" aria-label="Une copie de plus">+</button></span>
+  </div>
+</div>
+
+<main>
+  <section class="volet" id="ajouter">
+    <h2>Ajouter</h2>
+    <div class="tuiles">
+      <button data-ajout="texte"><svg class="ic"><use href="#i-texte"/></svg>Texte</button>
+      <button data-ajout="qr"><svg class="ic"><use href="#i-qr"/></svg>QR code</button>
+      <button data-ajout="icone"><svg class="ic"><use href="#i-icone"/></svg>Icône</button>
+      <button data-ajout="image"><svg class="ic"><use href="#i-image"/></svg>Image</button>
+      <button data-ajout="cadre"><svg class="ic"><use href="#i-cadre"/></svg>Cadre</button>
+      <button data-ajout="trait"><svg class="ic"><use href="#i-trait"/></svg>Trait</button>
+    </div>
+    <input type="file" id="fichier" accept="image/*,.svg" hidden>
+  </section>
+  <section class="volet" id="props"></section>
+  <section class="volet" id="elements">
+    <h2>Éléments</h2>
+    <div id="couches"></div>
+    <p class="note">Le premier de la liste est devant les autres. Le cadenas empêche de toucher un élément par erreur sur l'étiquette.</p>
+  </section>
+  <section class="volet" id="format">
+    <h2>Format</h2>
+    <div class="ligne"><span>Longueur (mm)</span><span class="pas"><button data-pas="lon,-1" aria-label="Moins long">−</button><input id="lon" type="number" inputmode="numeric" min="10" max="120" aria-label="Longueur en millimètres"><button data-pas="lon,1" aria-label="Plus long">+</button></span></div>
+    <div class="ligne"><span>Largeur (mm)</span><span class="pas"><button data-pas="lar,-1" aria-label="Moins large">−</button><input id="lar" type="number" inputmode="numeric" min="12" max="16" aria-label="Largeur en millimètres"><button data-pas="lar,1" aria-label="Plus large">+</button></span></div>
+    <div class="champ"><div class="lib">Noirceur</div>
+      <div class="segments" id="densite"><button data-d="0">Claire</button><button data-d="1">Moyenne</button><button data-d="2">Foncée</button></div></div>
+    <div class="champ"><button id="calibrer" style="width:100%"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button><p class="note" id="calTexte"></p></div>
+  </section>
+  <section class="volet" id="biblio">
+    <h2>Mes étiquettes</h2>
+    <div id="liste"></div>
+    <div id="fichiers">
+      <button id="dupliquer">Dupliquer</button><button id="supprimer">Supprimer</button>
+      <button id="exporter">Tout sauvegarder</button><button id="importer">Restaurer</button>
+    </div>
+    <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
+    <p class="note">Tout s'enregistre au fur et à mesure dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
+    <p class="credit">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
+  </section>
+</main>
+
+<nav id="onglets" aria-label="Outils">
+  <button data-onglet="ajouter"><svg class="ic"><use href="#i-plus"/></svg>Ajouter</button>
+  <button data-onglet="modifier"><svg class="ic"><use href="#i-crayon"/></svg>Modifier</button>
+  <button data-onglet="elements"><svg class="ic"><use href="#i-couches"/></svg>Éléments</button>
+  <button data-onglet="format"><svg class="ic"><use href="#i-regle"/></svg>Format</button>
+  <button data-onglet="biblio"><svg class="ic"><use href="#i-pile"/></svg>Étiquettes</button>
+</nav>
+
+<dialog id="cal" aria-labelledby="calTitre">
+  <h2 id="calTitre">Régler l'alignement</h2>
+  <ol>
+    <li>Imprime la croix de test.<br><button id="calTest" style="margin-top:8px">Imprimer la croix</button></li>
+    <li>Tiens l'étiquette avec le mot «&nbsp;haut&nbsp;» en haut à gauche, puis place la croix là où elle est sortie en vrai.
+      <div id="calEtq" tabindex="0" role="application" aria-label="Position de la croix, flèches pour déplacer"><span id="calHaut">haut</span><div id="calCroix"></div></div>
+      <label class="mesure">Du bord gauche au centre (mm)<input type="number" inputmode="decimal" id="calX" step="any"></label>
+      <label class="mesure">Du bord haut au centre (mm)<input type="number" inputmode="decimal" id="calY" step="any"></label></li>
+    <li>Vérifie : la croix doit tomber au milieu.<br><button id="calVerif" style="margin-top:8px">Imprimer avec correction</button></li>
+  </ol>
+  <p class="note" id="calMsg" role="status" style="margin:0 0 12px"></p>
+  <div class="fin"><button id="calZero" class="nu">Remettre à zéro</button><button id="calFermer">Annuler</button><button id="calOk" class="fort">Enregistrer</button></div>
+</dialog>
+<dialog id="choixIcone" aria-label="Choisir une icône">
+  <div style="display:flex;gap:8px"><input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off"><button id="fermeIcone">Fermer</button></div>
+  <div id="familles"></div><div id="icones"></div>
+</dialog>
+<div id="avis" role="status" hidden></div>
+
+<!-- L'ordre compte : chaque fichier utilise les précédents, main.js démarre la page. -->
+<script src="src/lib/qrcode.js"></script>
+<script src="src/data/icons.js"></script>
+<script src="src/data/store.js"></script>
+<script src="src/print/render.js"></script>
+<script src="src/ui/geometry.js"></script>
+<script src="src/ui/scene.js"></script>
+<script src="src/ui/icon-picker.js"></script>
+<script src="src/ui/panel.js"></script>
+<script src="src/ui/library.js"></script>
+<script src="src/print/printer.js"></script>
+<script src="src/ui/calibration.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
