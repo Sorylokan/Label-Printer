@@ -77,7 +77,8 @@ header #nom:focus{background:var(--creux)}
 .etq{position:relative;background:var(--papier);border-radius:8px;flex:none;box-shadow:0 6px 18px var(--ombre)}
 .voisine{position:absolute;top:6px;bottom:14px;background:var(--papier);opacity:.14}
 #vg{border-radius:0 8px 8px 0}#vd{border-radius:8px 0 0 8px}
-#zone{position:absolute;outline:1px dashed color-mix(in srgb,var(--noir) 22%,transparent)}
+#zone{position:absolute}
+.marge{position:absolute;outline:1px dashed color-mix(in srgb,var(--noir) 32%,transparent);pointer-events:none}
 #rendu{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .perdu{position:absolute;background:repeating-linear-gradient(45deg,var(--repere) 0 2px,transparent 2px 7px);opacity:.5;pointer-events:none}
 .boite{position:absolute;cursor:move;touch-action:none}

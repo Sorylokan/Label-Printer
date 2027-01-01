@@ -1,6 +1,7 @@
 "use strict";
 /* ================= Scène ================= */
 let ech=3;
+const MARGE=8;                               // marge de sécurité à gauche et à droite : 1 mm, un simple repère
 function dessiner(){
   const lp=doc.lon*DPM,hp=doc.lar*DPM,dispo=$("#scene").clientWidth;
   ech=borne((dispo-52)/lp,.8,Math.min(4.2,innerHeight*.32/hp));
@@ -13,6 +14,7 @@ function dessiner(){
   const d=decal(),perdu=(l,t,w,h)=>{const n=document.createElement("div");n.className="perdu";n.style.cssText=`left:${l*ech}px;top:${t*ech}px;width:${w*ech}px;height:${h*ech}px`;k.append(n)};
   if(d.x>0)perdu(W()-d.x,0,d.x,TETE);if(d.x<0)perdu(0,0,-d.x,TETE);
   if(d.y>0)perdu(0,TETE-d.y,W(),d.y);if(d.y<0)perdu(0,0,W(),-d.y);
+  const m=document.createElement("div");m.className="marge";m.style.inset=[Math.max(0,-d.y),MARGE+Math.max(0,d.x),Math.max(0,d.y),MARGE+Math.max(0,-d.x)].map(v=>v*ech+"px").join(" ");k.append(m);   // comptée depuis les hachures
   for(const it of doc.items){
     const b=document.createElement("div");b.className="boite"+(it.id===sel?" sel":"");b.dataset.id=it.id;
     const fin=Math.max(0,(14-it.h*ech)/2);   // les traits fins restent attrapables
