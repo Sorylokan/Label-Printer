@@ -1,14 +1,26 @@
 # Label Printer
 
-A web page to design and print labels on the Fichero Bluetooth label printer sold by Action (a rebranded AiYin D11s), without the official app. The interface is in English and French.
+Design and print labels on the **Fichero** Bluetooth label printer sold by **Action** (a rebranded AiYin **D11s**), straight from your browser. Free, in English and French, without the official app.
 
-**Open it: https://sorylokan.github.io/Label-Printer/**
+### [Open Label Printer](https://sorylokan.github.io/Label-Printer/)
 
-No account, no ads, no tracking. Labels stay in your browser, and you can save them to a file.
+Works in Chrome and Edge, on Android and computers. **Not on iPhone, and not in Firefox or Safari**: they don't support Web Bluetooth.
+
+![The label editor on a computer: a coffee label, the tools below it and the saved labels on the left](docs/computer.png)
+
+## Why
+
+An update of the official app broke all my saved labels and made the prints worse. The printer itself was fine, so I made a page that talks to it directly:
+
+- nothing to install, no account, no ads, no tracking;
+- labels stay in your browser, and you can save them to a file;
+- what you see is what prints, dot for dot.
+
+<img src="docs/phone.png" width="280" alt="The same editor on a phone, with the label at the top and the tools under the thumb">
 
 ## Use
 
-1. Open the page in Chrome or Edge, on Android or a computer. Firefox, Safari and iPhone browsers don't support Web Bluetooth.
+1. Open the page in Chrome or Edge.
 2. Turn the printer on and close the official app.
 3. Tap the Bluetooth button and pick the printer.
 4. Pick your roll in the "Roll" tab, or add it with its size and color. The first time, set its alignment there too ("Print settings").
@@ -63,5 +75,11 @@ Copy `locales/en.js`, translate the texts on the right, then add the language to
 - Icons: [Material Design Icons](https://pictogrammers.com) by Pictogrammers (Apache 2.0)
 - "Custom" tab: [Iconify](https://iconify.design). Each icon set has its own license, shown on its page
 - Code written with the help of Claude
+
+## License
+
+You can use, change and share this project for free, as long as you keep the [license](LICENSE) with it. **You can't sell it**, or sell something that is mostly based on it. Printing labels for your shop is fine.
+
+In legal terms: MIT with the Commons Clause. The QR code library and the icons keep their own licenses.
 
 Personal project, not affiliated with Action, Fichero or AiYin.
