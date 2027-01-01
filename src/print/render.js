@@ -23,6 +23,10 @@ function numerote(it,d,num){                  // le gabarit donne la même taill
   const large="8".repeat(Math.max(...valeurs(d).map(v=>v.length)));
   return{...it,texte:it.texte.replaceAll("#",num),gabarit:it.texte.replaceAll("#",large)};
 }
+function recaler(m,align,px,g,d){             // Caveat penche : ses lettres dépassent la place qu'elles annoncent, on se cale sur l'encre
+  const l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight;
+  return align==="center"?(l-r)/2:align==="left"?Math.max(Math.min(0,d-px-r),g-px+l):Math.min(Math.max(0,g-px+l),d-px-r);
+}
 function dTexte(it,x){
   const p=POLICES[it.police]||POLICES[0],l=it.texte.split("\n"),marge=it.inverse?4:0,w=it.w-2*marge,h=it.h-2*marge;
   let t=it.taille;
@@ -30,7 +34,7 @@ function dTexte(it,x){
   const m=mesurer(x,l,p,t);x.textAlign=it.align;x.textBaseline="alphabetic";x.fillStyle="#000";
   const px=it.align==="left"?marge:it.align==="right"?it.w-marge:it.w/2;
   if(it.inverse){x.fillRect(0,0,it.w,it.h);x.globalCompositeOperation="destination-out"}
-  l.forEach((s,i)=>x.fillText(s,px,Math.round((it.h-m.h)/2+m.a+i*m.il)));
+  l.forEach((s,i)=>x.fillText(s,px+(p[0]==="Caveat"?recaler(x.measureText(s),it.align,px,marge,it.w-marge):0),Math.round((it.h-m.h)/2+m.a+i*m.il)));
   x.globalCompositeOperation="source-over";
 }
 function moduleQR(it){
