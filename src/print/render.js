@@ -18,10 +18,15 @@ function mesurer(x,lignes,p,t){
   const a=m[0].actualBoundingBoxAscent,b=m[m.length-1].actualBoundingBoxDescent;
   return{a,il,w:Math.max(...m.map(o=>Math.max(o.width,o.actualBoundingBoxRight+o.actualBoundingBoxLeft))),h:a+il*(lignes.length-1)+b};
 }
+function numerote(it,d,num){                  // le gabarit donne la même taille de texte à toute la série
+  if(num==null||!it.texte?.includes("#"))return it;
+  const large="8".repeat(Math.max(...valeurs(d).map(v=>v.length)));
+  return{...it,texte:it.texte.replaceAll("#",num),gabarit:it.texte.replaceAll("#",large)};
+}
 function dTexte(it,x){
   const p=POLICES[it.police]||POLICES[0],l=it.texte.split("\n"),marge=it.inverse?4:0,w=it.w-2*marge,h=it.h-2*marge;
   let t=it.taille;
-  if(!t){let a=4,b=300;while(b-a>.5){const m=(a+b)/2,r=mesurer(x,l,p,m);if(r.w<=w&&r.h<=h)a=m;else b=m}t=Math.floor(a)}
+  if(!t){const g=(it.gabarit??it.texte).split("\n");let a=4,b=300;while(b-a>.5){const m=(a+b)/2,r=mesurer(x,g,p,m);if(r.w<=w&&r.h<=h)a=m;else b=m}t=Math.floor(a)}
   const m=mesurer(x,l,p,t);x.textAlign=it.align;x.textBaseline="alphabetic";x.fillStyle="#000";
   const px=it.align==="left"?marge:it.align==="right"?it.w-marge:it.w/2;
   if(it.inverse){x.fillRect(0,0,it.w,it.h);x.globalCompositeOperation="destination-out"}
@@ -58,10 +63,11 @@ function dImage(it,c,x){
   }
   x.putImageData(d,0,0);
 }
-function rendre(d){
+const chargees=d=>Promise.all(d.items.filter(i=>i.src).map(i=>image(i.src).pret));
+function rendre(d,num=valeurs(d)[0]){
   const c=toile(Math.round(d.lon*DPM),TETE),x=c.getContext("2d");
-  for(const it of d.items){
-    const t=toile(c.width,TETE),tx=t.getContext("2d",{willReadFrequently:true});
+  for(const brut of d.items){
+    const it=numerote(brut,d,num),t=toile(c.width,TETE),tx=t.getContext("2d",{willReadFrequently:true});
     tx.translate(it.x+it.w/2,it.y+it.h/2);if(it.rot)tx.rotate(it.rot*Math.PI/180);tx.scale(it.mh?-1:1,it.mv?-1:1);tx.translate(-it.w/2,-it.h/2);
     if(it.type==="texte")dTexte(it,tx);
     else if(it.type==="qr")dQR(it,tx);

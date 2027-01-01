@@ -9,15 +9,36 @@ const lire=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}c
 const ecrire=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 
 /* ================= Données ================= */
+const PAPIER="#e6dcc6";
+const SERIE={de:[0,9999],a:[0,9999],pas:[1,100],chiffres:[1,4]}, SERIE_MAX=200;   // bornes de la numérotation
 const neuve=()=>({id:uid(),nom:"Nouvelle étiquette",lon:30,lar:14,items:[{id:uid(),type:"texte",texte:"Bonjour",police:0,taille:0,align:"center",inverse:false,x:8,y:8,w:224,h:80}]});
 let biblio=lire("etq.biblio",[]).filter(d=>d&&Array.isArray(d.items));
 if(!biblio.length)biblio=[neuve()];
 let doc=biblio.find(d=>d.id===lire("etq.courante",""))||biblio[0];
-let reglages=Object.assign({densite:1,cal:{}},lire("etq.reglages",{}));
+let reglages=Object.assign({densite:1,cal:{},rouleaux:[],enPlace:""},lire("etq.reglages",{}));
+const garderReglages=()=>ecrire("etq.reglages",reglages);
+
+/* Chaque étiquette appartient à un rouleau (taille, couleur, alignement). */
+const rouleauDe=d=>reglages.rouleaux.find(r=>r.id===d.rouleau)||reglages.rouleaux[0];
+function rattacher(d){                       // étiquette d'avant les rouleaux, ou dont le rouleau a disparu
+  if(reglages.rouleaux.some(r=>r.id===d.rouleau))return;
+  let r=reglages.rouleaux.find(r=>r.lon===d.lon&&r.lar===d.lar);
+  if(!r){r={id:uid(),nom:"Blanc",lon:d.lon,lar:d.lar,couleur:PAPIER,cal:reglages.cal[d.lon+"x"+d.lar]||{x:0,y:0}};reglages.rouleaux.push(r);garderReglages()}
+  d.rouleau=r.id;
+}
+biblio.forEach(rattacher);
+if(!reglages.rouleaux.some(r=>r.id===reglages.enPlace))reglages.enPlace=doc.rouleau;
+
+/* Numérotation : le signe # d'un texte ou d'un QR code devient le numéro. */
+const estSerie=d=>!!d.serie&&d.items.some(i=>i.texte?.includes("#"));
+function valeurs(d){                         // ["01","02"…], ou [null] sans numérotation
+  if(!estSerie(d))return[null];
+  const{de,a,pas,chiffres}=d.serie,o=[];for(let n=de;n<=a&&o.length<SERIE_MAX;n+=pas)o.push(String(n).padStart(chiffres,"0"));return o;
+}
+let apercu=0;                                // rang du numéro affiché à l'écran
 let sel=null, passe=[], futur=[], fige=JSON.stringify(doc);
 const W=()=>Math.round(doc.lon*DPM);
-const cle=()=>doc.lon+"x"+doc.lar;
-const decal=()=>reglages.cal[cle()]||{x:0,y:0};
+const decal=()=>rouleauDe(doc).cal;
 const item=()=>doc.items.find(i=>i.id===sel);
 
 function garder(){
@@ -38,8 +59,8 @@ function boutonsHist(){$("#annuler").disabled=!passe.length;$("#retablir").disab
 function remonter(de,vers){
   valider();if(!de.length)return;
   vers.push(fige);fige=de.pop();
-  const d=JSON.parse(fige),i=biblio.findIndex(b=>b.id===doc.id);biblio[i]=doc=d;
+  const d=JSON.parse(fige),i=biblio.findIndex(b=>b.id===doc.id);biblio[i]=doc=d;rattacher(d);
   if(!item())sel=null;garder();tout();
 }
-function ouvrir(d){valider();doc=d;sel=null;passe=[];futur=[];fige=JSON.stringify(doc);garder();tout()}
-function tout(){$("#nom").value=doc.nom;$("#lon").value=doc.lon;$("#lar").value=doc.lar;dessiner();panneau();cartes();boutonsHist();texteCal()}
+function ouvrir(d){valider();rattacher(d);doc=d;sel=null;apercu=0;passe=[];futur=[];fige=JSON.stringify(doc);garder();tout()}
+function tout(){$("#nom").value=doc.nom;dessiner();panneau();cartes();rouleaux();boutonsHist()}

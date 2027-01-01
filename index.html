@@ -10,13 +10,18 @@
   QR codes : qrcode-generator, Kazuhiko Arase (MIT)
   Icônes : Material Design Icons, pictogrammers.com (Apache 2.0)
 -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6/500.css">
+<meta name="theme-color" content="#0f0d0e">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@6/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bebas-neue@6/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fredoka@6/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/caveat@6/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/space-mono@6/700.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/zilla-slab@6/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/bricolage-grotesque@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
 <link rel="stylesheet" href="src/ui/styles.css">
 <!-- Ici et pas dans src/ : le thème clair doit être posé avant le premier affichage, sinon la page clignote en sombre. -->
 <script>try{if(JSON.parse(localStorage.getItem("etq.theme"))==="clair")document.documentElement.dataset.theme="clair"}catch{}</script>
@@ -30,7 +35,8 @@
 <symbol id="i-trait" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-crayon" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
-<symbol id="i-regle" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="9" rx="2"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></symbol>
+<symbol id="i-bobine" viewBox="0 0 24 24"><circle cx="10.500" cy="12" r="7.500"/><circle cx="10.500" cy="12" r="2.500"/><path d="M10.500 19.500H21v-5"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h6M18 14v8M14 18h8"/></symbol>
 <symbol id="i-pile" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="3"/><path d="M5.5 7h13M8 4h8"/></symbol>
 <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
 <symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></symbol>
@@ -58,9 +64,10 @@
 
 <div id="haut">
   <header>
-    <input id="nom" aria-label="Nom de l'étiquette" maxlength="60" enterkeyhint="done">
+    <input id="nom" aria-label="Nom de l'étiquette" autocomplete="off" maxlength="60" enterkeyhint="done">
     <button id="etat" aria-label="Connecter l'imprimante"><svg class="ic"><use href="#i-bt"/></svg><span id="etatTxt">Connecter</span></button>
-    <button class="fort" id="imprimer"><svg class="ic"><use href="#i-imprimer"/></svg>Imprimer</button>
+    <button id="enFile" aria-label="Ajouter à la file d'impression" title="Ajouter à la file"><svg class="ic"><use href="#i-file"/></svg><span>Ajouter à la file</span></button>
+    <button class="fort" id="imprimer"><svg class="ic"><use href="#i-imprimer"/></svg><span>Imprimer<span id="combien"></span></span></button>
   </header>
   <div id="scene">
     <div id="rouleau">
@@ -72,7 +79,8 @@
     <button class="rond" id="annuler" aria-label="Annuler" title="Annuler (Ctrl+Z)"><svg class="ic"><use href="#i-annuler"/></svg></button>
     <button class="rond" id="retablir" aria-label="Rétablir" title="Rétablir (Ctrl+Y)"><svg class="ic"><use href="#i-retablir"/></svg></button>
     <p id="cote"></p>
-    <span class="pas" title="Nombre de copies"><button data-pas="copies,-1" aria-label="Une copie de moins">−</button><input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies"><button data-pas="copies,1" aria-label="Une copie de plus">+</button></span>
+    <span class="pas" id="pasCopies" title="Nombre de copies"><button data-pas="copies,-1" aria-label="Une copie de moins">−</button><input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies"><button data-pas="copies,1" aria-label="Une copie de plus">+</button></span>
+    <span class="pas" id="pasSerie" title="Numéro affiché" hidden><button data-num="-1" aria-label="Numéro précédent">−</button><output id="numero"></output><button data-num="1" aria-label="Numéro suivant">+</button></span>
   </div>
 </div>
 
@@ -93,35 +101,50 @@
   <section class="volet" id="elements">
     <h2>Éléments</h2>
     <div id="couches"></div>
-    <p class="note">Le premier de la liste est devant les autres. Le cadenas empêche de toucher un élément par erreur sur l'étiquette.</p>
   </section>
   <section class="volet" id="format">
-    <h2>Format</h2>
-    <div class="ligne"><span>Longueur (mm)</span><span class="pas"><button data-pas="lon,-1" aria-label="Moins long">−</button><input id="lon" type="number" inputmode="numeric" min="10" max="120" aria-label="Longueur en millimètres"><button data-pas="lon,1" aria-label="Plus long">+</button></span></div>
-    <div class="ligne"><span>Largeur (mm)</span><span class="pas"><button data-pas="lar,-1" aria-label="Moins large">−</button><input id="lar" type="number" inputmode="numeric" min="12" max="16" aria-label="Largeur en millimètres"><button data-pas="lar,1" aria-label="Plus large">+</button></span></div>
-    <div class="champ"><div class="lib">Noirceur</div>
-      <div class="segments" id="densite"><button data-d="0">Claire</button><button data-d="1">Moyenne</button><button data-d="2">Foncée</button></div></div>
-    <div class="champ"><button id="calibrer" style="width:100%"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button><p class="note" id="calTexte"></p></div>
-  </section>
-  <section class="volet" id="biblio">
-    <h2>Mes étiquettes</h2>
-    <div id="liste"></div>
-    <div id="fichiers">
-      <button id="dupliquer">Dupliquer</button><button id="supprimer">Supprimer</button>
-      <button id="exporter">Tout sauvegarder</button><button id="importer">Restaurer</button>
-    </div>
-    <label class="bascule" style="margin-top:12px"><span>Thème clair</span><input type="checkbox" role="switch" id="theme"></label>
-    <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
-    <p class="note">Tout s'enregistre au fur et à mesure dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
-    <p class="credit">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
+    <h2>Rouleau</h2>
+    <div id="rouleaux"></div>
+    <button id="ajouterRouleau"><svg class="ic"><use href="#i-plus"/></svg>Ajouter un rouleau</button>
+    <details>
+      <summary>Réglages d'impression</summary>
+      <div class="champ"><div class="lib">Noirceur</div>
+        <div class="segments" id="densite"><button data-d="0">Claire</button><button data-d="1">Moyenne</button><button data-d="2">Foncée</button></div></div>
+      <div class="champ"><div class="lib">Alignement</div><button id="calibrer"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button><p class="note" id="calTexte"></p></div>
+    </details>
   </section>
 </main>
+
+<section class="volet" id="biblio">
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.300 8.700L23 12l-8.700 2.300L12 23l-2.300-8.700L1 12l8.700-2.300z"/></svg>Étiqueteuse</h1>
+  <div class="segments"><button data-liste="etiquettes" aria-pressed="true">Étiquettes</button><button data-liste="file" aria-pressed="false">File<span id="fileNb"></span></button></div>
+  <div id="vueListe">
+    <button id="nouvelle"><svg class="ic"><use href="#i-plus"/></svg>Nouvelle étiquette</button>
+    <div id="liste"></div>
+    <details>
+      <summary>Gérer</summary>
+      <div id="fichiers">
+        <button id="dupliquer">Dupliquer celle-ci</button><button id="supprimer">Supprimer celle-ci</button>
+        <button id="exporter">Tout sauvegarder</button><button id="importer">Restaurer</button>
+      </div>
+      <label class="bascule"><span>Thème clair</span><input type="checkbox" role="switch" id="theme"></label>
+      <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
+      <p class="note">Tes étiquettes restent dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
+      <p class="note">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
+    </details>
+  </div>
+  <div id="vueFile">
+    <p class="vide" id="fileVide">La file est vide. Ajoute des étiquettes avec le bouton <svg class="ic"><use href="#i-file"/></svg> en haut, puis imprime-les d'un coup.</p>
+    <div id="fileListe"></div>
+    <div id="fileFin"><p class="note" id="fileNote"></p><button class="fort" id="fileOk"></button><button class="nu" id="fileVider">Vider la file</button></div>
+  </div>
+</section>
 
 <nav id="onglets" aria-label="Outils">
   <button data-onglet="ajouter"><svg class="ic"><use href="#i-plus"/></svg>Ajouter</button>
   <button data-onglet="modifier"><svg class="ic"><use href="#i-crayon"/></svg>Modifier</button>
   <button data-onglet="elements"><svg class="ic"><use href="#i-couches"/></svg>Éléments</button>
-  <button data-onglet="format"><svg class="ic"><use href="#i-regle"/></svg>Format</button>
+  <button data-onglet="format"><svg class="ic"><use href="#i-bobine"/></svg>Rouleau</button>
   <button data-onglet="biblio"><svg class="ic"><use href="#i-pile"/></svg>Étiquettes</button>
 </nav>
 
@@ -142,6 +165,21 @@
   <div style="display:flex;gap:8px"><input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off"><button id="fermeIcone">Fermer</button></div>
   <div id="familles"></div><div id="icones"></div>
 </dialog>
+<dialog id="changer" aria-labelledby="changerTitre">
+  <i class="pastille" id="changerPastille"></i>
+  <h2 id="changerTitre"></h2>
+  <p id="changerTexte"></p>
+  <div class="fin"><button id="changerNon" class="nu">Annuler</button><button id="changerOk" class="fort" autofocus>C'est fait, continuer</button></div>
+</dialog>
+<dialog id="fiche" aria-labelledby="ficheTitre">
+  <h2 id="ficheTitre" tabindex="-1" autofocus></h2>
+  <div class="champ"><label class="lib" for="rNom">Nom</label><input id="rNom" maxlength="30" autocomplete="off"></div>
+  <div class="champ"><div class="lib">Taille, en mm</div><div id="rTailles"></div>
+    <div class="deux"><label>Largeur du rouleau<input id="rLar" type="number" inputmode="numeric" min="12" max="16"></label><label>Longueur de l'étiquette<input id="rLon" type="number" inputmode="numeric" min="10" max="120"></label></div></div>
+  <div class="champ"><div class="lib">Couleur</div><div id="rCouleurs"></div><label class="ligne">Autre couleur<input id="rCouleur" type="color"></label></div>
+  <p class="note" id="ficheMsg" role="status"></p>
+  <div class="fin"><button id="ficheOter" class="rond" aria-label="Supprimer ce rouleau" title="Supprimer"><svg class="ic"><use href="#i-oter"/></svg></button><span class="g"></span><button id="ficheNon" class="nu">Annuler</button><button id="ficheOk" class="fort">Enregistrer</button></div>
+</dialog>
 <div id="avis" role="status" hidden></div>
 
 <!-- L'ordre compte : chaque fichier utilise les précédents, main.js démarre la page. -->
@@ -154,7 +192,9 @@
 <script src="src/ui/icon-picker.js"></script>
 <script src="src/ui/panel.js"></script>
 <script src="src/ui/library.js"></script>
+<script src="src/ui/rolls.js"></script>
 <script src="src/print/printer.js"></script>
+<script src="src/ui/queue.js"></script>
 <script src="src/ui/calibration.js"></script>
 <script src="src/main.js"></script>
 </body>

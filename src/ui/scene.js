@@ -4,10 +4,11 @@ let ech=3;
 function dessiner(){
   const lp=doc.lon*DPM,hp=doc.lar*DPM,dispo=$("#scene").clientWidth;
   ech=borne((dispo-52)/lp,.8,Math.min(4.2,innerHeight*.32/hp));
+  $("#rouleau").style.setProperty("--papier",rouleauDe(doc).couleur);
   const e=$("#etq"),z=$("#zone");e.style.width=lp*ech+"px";e.style.height=hp*ech+"px";
   z.style.cssText=`left:0;top:${(hp-TETE)/2*ech}px;width:${W()*ech}px;height:${TETE*ech}px`;
   const bord=(dispo-lp*ech)/2-16;for(const[n,c]of[["#vg","left"],["#vd","right"]]){$(n).style[c]="0";$(n).style.width=Math.max(0,bord)+"px"}
-  const r=rendre(doc),c=$("#rendu");c.width=r.width;c.height=r.height;const x=c.getContext("2d");x.drawImage(r,0,0);
+  compteur();const r=rendre(doc,valeurs(doc)[apercu]),c=$("#rendu");c.width=r.width;c.height=r.height;const x=c.getContext("2d");x.drawImage(r,0,0);
   const k=$("#calque");k.replaceChildren();
   const d=decal(),perdu=(l,t,w,h)=>{const n=document.createElement("div");n.className="perdu";n.style.cssText=`left:${l*ech}px;top:${t*ech}px;width:${w*ech}px;height:${h*ech}px`;k.append(n)};
   if(d.x>0)perdu(W()-d.x,0,d.x,TETE);if(d.x<0)perdu(0,0,-d.x,TETE);
@@ -20,8 +21,16 @@ function dessiner(){
     k.append(b);
   }
   for(const g of guides){const n=document.createElement("div");n.className="guide "+g[0];n.style[g[0]==="v"?"left":"top"]=g[1]*ech+"px";k.append(n)}
-  $("#cote").textContent=d.x||d.y?"Hachures : ne s'imprime pas":`${fr(doc.lon)} × ${fr(doc.lar)} mm`;
+  $("#cote").textContent=d.x||d.y?"Hachures : non imprimé":`${rouleauDe(doc).nom} ${mm(doc)}`;
 }
+/* Nombre de copies, ou numéro affiché quand l'étiquette est numérotée. */
+const copies=()=>borne(Math.round(+$("#copies").value)||1,1,50);
+function compteur(){
+  const s=estSerie(doc),n=s?valeurs(doc).length:copies();apercu=borne(apercu,0,n-1);if(!s)apercu=0;
+  $("#pasCopies").hidden=s;$("#pasSerie").hidden=!s;$("#numero").textContent=`${apercu+1}/${n}`;$("#combien").textContent=n>1?" "+n:"";
+}
+$("#copies").onchange=()=>{$("#copies").value=copies();compteur()};
+document.querySelectorAll("[data-num]").forEach(b=>b.onclick=()=>{apercu+=+b.dataset.num;dessiner()});
 let guides=[],geste=null;
 function touches(e){                         // du dessus vers le dessous ; l'intérieur d'un cadre compte seulement s'il n'y a rien d'autre
   const z=$("#zone").getBoundingClientRect(),X=(e.clientX-z.left)/ech,Y=(e.clientY-z.top)/ech,net=[],creux=[];
@@ -73,7 +82,7 @@ $("#scene").addEventListener("pointerup",finGeste);$("#scene").addEventListener(
 $("#scene").addEventListener("dblclick",()=>$("#pTexte")?.select());
 addEventListener("resize",dessiner);
 addEventListener("keydown",e=>{
-  if($("#cal").open||$("#choixIcone").open)return;
+  if(document.querySelector("dialog[open]"))return;
   const saisie=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName),k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&!saisie){
     if(k==="z"){e.preventDefault();e.shiftKey?remonter(futur,passe):remonter(passe,futur)}

@@ -33,15 +33,19 @@ function verifier(b){
   if(b&4)throw Error("Il n'y a plus d'étiquettes.");
   if(b&0x50)throw Error("L'imprimante a trop chauffé. Laisse-la refroidir un peu.");
 }
-async function lancer(c,copies,d,dire){
-  if(imp.occupe)return;imp.occupe=true;$("#imprimer").disabled=true;
+/* travaux : [{rendu, d, fini}] ; rendu donne la toile, d la correction d'alignement, fini est appelé quand l'étiquette est sortie.
+   Rend true si tout est sorti. faites et total servent au message quand l'impression se fait en plusieurs fois. */
+async function lancer(travaux,dire,faites=0,total=travaux.length){
+  if(imp.occupe)return false;imp.occupe=true;imp.stop=false;document.body.classList.add("imprime");
+  const ou=()=>total>1?` ${faites} sur ${total} imprimée${faites>1?"s":""}.`:"";
   try{
     if(!relie())await connecter();
-    const o=trame(c,d.x,d.y),n=c.width,img=new Uint8Array(8+o.length);img.set([29,118,48,0,12,0,n&255,n>>8]);img.set(o,8);
     const s=await envoyer([16,255,64],2000);if(s.length)verifier(s[s.length-1]);
     await envoyer([16,255,16,0,reglages.densite],2000);await pause(100);
-    for(let i=0;i<copies;i++){
-      dire(copies>1?`Impression ${i+1} sur ${copies}…`:"Impression…");
+    for(const t of travaux){
+      if(imp.stop)throw Error("Impression arrêtée.");
+      dire(total>1?`Impression ${faites+1} sur ${total}…`:"Impression…",true);
+      const c=await t.rendu(),o=trame(c,t.d.x,t.d.y),n=c.width,img=new Uint8Array(8+o.length);img.set([29,118,48,0,12,0,n&255,n>>8]);img.set(o,8);
       await envoyer([16,255,132,0],2000);await pause(50);      // papier à étiquettes séparées
       await envoyer(new Array(12).fill(0));await pause(50);     // réveil
       await envoyer([16,255,254,1]);await pause(50);            // début
@@ -51,10 +55,28 @@ async function lancer(c,copies,d,dire){
       if(!relie())throw Error("La connexion avec l'imprimante est perdue.");
       if(!r.length)throw Error("L'imprimante n'a pas confirmé la fin de l'impression.");
       if(r[0]===255&&r.length>1){const e=r[1];verifier((e&1?0x40:0)|(e&2?2:0)|(e&4?4:0));if(e&8)throw Error("La batterie de l'imprimante est trop faible.")}
+      faites++;t.fini?.();
     }
-    dire(copies>1?`${copies} étiquettes imprimées.`:"Étiquette imprimée.");
-  }catch(e){dire(e.message||"L'impression a échoué.")}
-  finally{imp.occupe=false;$("#imprimer").disabled=false;etat()}
+    dire(total>1?`${faites} étiquettes imprimées.`:"Étiquette imprimée.");return true;
+  }catch(e){dire((e.message||"L'impression a échoué.")+ou());return false}
+  finally{imp.occupe=false;document.body.classList.remove("imprime");etat()}
 }
+const direAvis=(t,encours)=>encours?avis(t,"Arrêter",()=>{imp.stop=true;avis("Arrêt après cette étiquette…")},true):avis(t);
+
+/* L'imprimante ne dit pas quel rouleau elle contient : on le demande quand il faut en changer. */
+function rouleauPret(r,suite=""){
+  if(r.id===reglages.enPlace)return Promise.resolve(true);
+  const f=$("#changer");$("#changerTitre").textContent=`Mets le rouleau ${r.nom.toLowerCase()} ${mm(r)}`;
+  $("#changerPastille").style.background=r.couleur;$("#changerTexte").textContent=suite||"Cette étiquette est prévue pour lui.";
+  f.returnValue="";f.showModal();
+  return new Promise(ok=>f.addEventListener("close",()=>{const oui=f.returnValue==="ok";if(oui){reglages.enPlace=r.id;garderReglages();rouleaux()}ok(oui)},{once:true}));
+}
+$("#changerOk").onclick=()=>$("#changer").close("ok");
+$("#changerNon").onclick=()=>$("#changer").close();
+
 $("#etat").onclick=async()=>{if(imp.occupe)return;try{if(relie()){imp.dev.gatt.disconnect();imp.dev=null;etat()}else await connecter()}catch(e){avis(e.message);etat()}};
-$("#imprimer").onclick=()=>{valider();const n=borne(Math.round(+$("#copies").value)||1,1,50);$("#copies").value=n;lancer(rendre(doc),n,decal(),avis)};
+$("#imprimer").onclick=async()=>{
+  valider();if(imp.occupe)return;const d=doc,r=rouleauDe(d),v=estSerie(d)?valeurs(d):Array(copies()).fill(null);
+  if(!await rouleauPret(r))return;
+  lancer(v.map(n=>({d:r.cal,rendu:async()=>{await chargees(d);return rendre(d,n)}})),direAvis);
+};

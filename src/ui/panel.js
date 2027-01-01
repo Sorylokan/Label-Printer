@@ -64,6 +64,9 @@ function panneau(){
     <div class="champ segments">${[["left","gauche","À gauche"],["center","centre","Au centre"],["right","droite","À droite"]].map(a=>`<button data-al="${a[0]}" aria-label="${a[2]}" aria-pressed="${it.align===a[0]}">${ic(a[1])}</button>`).join("")}</div>
     ${cur("pTaille","Taille",it.taille,0,110,taille())}${coche("pInv","Clair sur fond noir",it.inverse)}`;
   if(it.type==="qr")h+=`<textarea id="pTexte" aria-label="Contenu du QR code"></textarea><p class="note" id="pQR"></p>`;
+  if(it.type==="texte"||it.type==="qr"){const s=doc.serie,v=valeurs(doc),n=v.length;
+    h+=`<div class="sec">${coche("pNum","Numéroter",s)}${s?`<div class="quatre">${[["de","De"],["a","À"],["pas","Pas"],["chiffres","Chiffres"]].map(([k,l])=>`<label>${l}<input type="number" inputmode="numeric" data-serie="${k}" min="${SERIE[k][0]}" max="${SERIE[k][1]}" value="${s[k]}"></label>`).join("")}</div>
+      <p class="note">${v[0]==null?"Écris # dans un texte à l'endroit du numéro.":`${n} étiquette${n>1?"s":""}, de ${v[0]} à ${v[n-1]}${n===SERIE_MAX?" (le maximum)":""}. Le signe # est remplacé par le numéro.`}</p>`:""}</div>`}
   if(it.type==="image")h+=coche("pPhoto","Tramer (pour les photos)",it.photo)+coche("pInv","Inverser noir et clair",it.inverse)+cur("pLum","Luminosité",it.lum,-110,110);
   if(it.type==="cadre")h+=cur("pEp","Épaisseur",it.ep,1,14)+cur("pRond","Arrondi",it.rond,0,46);
   if(it.type==="icone")h+=`<button id="pIcone" style="width:100%">${ic("icone")}Changer d'icône</button>`+coche("pInv","Clair sur fond noir",it.inverse);
@@ -80,6 +83,12 @@ function panneau(){
   if($("#pAngle")){$("#pAngle").onchange=e=>tour(+e.target.value||0);
     $("#pCurseur").oninput=e=>{let a=+e.target.value;const r=Math.round(a/90)*90;if(Math.abs(a-r)<4)a=r;tourner(it,a);$("#pAngle").value=it.rot;change(false)};$("#pCurseur").onchange=()=>panneau();
     $("#pMh").onclick=()=>{const k=surCote(it)?"mv":"mh";it[k]=!it[k];change()};$("#pMv").onclick=()=>{const k=surCote(it)?"mh":"mv";it[k]=!it[k];change()}}
+  if($("#pNum"))$("#pNum").onchange=e=>{
+    if(e.target.checked){doc.serie={de:1,a:10,pas:1,chiffres:2};if(!estSerie(doc))it.texte+=it.type==="texte"&&it.texte?" #":"#"}
+    else{doc.serie=null;for(const i of doc.items)if(i.texte)i.texte=i.texte.replace(/ ?#/g,"")}
+    change();
+  };
+  p.querySelectorAll("[data-serie]").forEach(n=>n.onchange=()=>{const k=n.dataset.serie,s=doc.serie;s[k]=borne(Math.round(+n.value)||0,...SERIE[k]);if(s.a<s.de)s[k==="a"?"de":"a"]=s[k];change()});
   if($("#pIcone"))$("#pIcone").onclick=()=>choisirIcone(n=>{Object.assign(it,n);change()});
   lie("#pHaut","oninput",n=>{const m=it.y+it.h/2;it.h=+n.value;delete it.bw;delete it.bh;it.y=Math.round(m-it.h/2)});
   choix("po",v=>it.police=+v);choix("al",v=>it.align=v);

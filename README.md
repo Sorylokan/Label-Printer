@@ -11,7 +11,7 @@ No account, no tracking, no location permission. Labels stay in your browser, an
 1. Open the page in Chrome or Edge, on Android or a computer. Firefox, Safari and iPhone browsers don't support Web Bluetooth.
 2. Turn the printer on and close the official app.
 3. Tap the Bluetooth button and pick the printer.
-4. The first time, set the alignment in the "Format" tab.
+4. Pick your roll in the "Rouleau" tab, or add it with its size and colour. The first time, set its alignment there too ("Réglages d'impression").
 5. Design the label, then print.
 
 Clearing the browser's data deletes the labels: save them to a file now and then ("Tout sauvegarder").
@@ -22,7 +22,11 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 - Text that grows to fill its box
 - Rotation and mirroring (except QR codes, which stay upright so phones can read them)
 - Layers, locking, undo and redo
+- Rolls: each one keeps its size, colour and alignment, and the page asks you to swap when a label needs another one
+- Numbered series: put `#` in a text or QR code, set start, end, step and digits
+- Print queue: different labels, copies and series in one go, grouped by roll; if the printer stops, it resumes where it left off
 - Alignment correction with a test cross
+- Dark theme, with a light option
 - The preview shows the dots sent to the printer
 
 ## Run locally
