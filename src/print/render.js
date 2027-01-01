@@ -384,11 +384,16 @@ function semerTeintes(canvas, ctx) {
   ctx.putImageData(pixels, 0, 0);
 }
 
-// Un point sur quatre, un sur deux ou trois sur quatre.
+// Un point isolé chauffe trop peu et sort presque blanc : on les groupe par carrés de 2 × 2.
+const COTE_SEMIS = 2;
+
+// Un carré sur quatre, un sur deux ou trois sur quatre.
 function pointDeTeinte(x, y, teinte) {
-  if (teinte < 0.35) return x % 2 === 0 && y % 2 === 0;
-  if (teinte <= 0.65) return (x + y) % 2 === 0;
-  return x % 2 === 1 || y % 2 === 1;
+  const colonne = Math.floor(x / COTE_SEMIS) % 2;
+  const ligne = Math.floor(y / COTE_SEMIS) % 2;
+  if (teinte < 0.35) return colonne === 0 && ligne === 0;
+  if (teinte <= 0.65) return colonne === ligne;
+  return colonne === 1 || ligne === 1;
 }
 
 // ---------- Étiquette entière ----------
