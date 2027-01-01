@@ -16,7 +16,7 @@ function nomDe(it){
   if(it.type==="texte")return it.texte.replace(/\s+/g," ").trim()||"Texte vide";
   if(it.type==="qr")return"QR : "+it.texte;
   if(it.type==="icone")return it.src?it.nom||"Mon icône":ICONES[it.icone]?.[0].split(" ")[0]||"Icône";
-  return NOMS[it.type];
+  return it.type==="trait"&&it.style&&it.style!=="plein"?"Trait, "+TRAITS[it.style].toLowerCase():NOMS[it.type];
 }
 function couches(){
   const l=$("#couches");
@@ -70,9 +70,19 @@ function panneau(){
   if(it.type==="image")h+=coche("pPhoto","Tramer (pour les photos)",it.photo)+coche("pInv","Inverser noir et clair",it.inverse)+cur("pLum","Luminosité",it.lum,-110,110);
   if(it.type==="cadre")h+=cur("pEp","Épaisseur",it.ep,1,14)+cur("pRond","Arrondi",it.rond,0,46);
   if(it.type==="icone")h+=`<button id="pIcone" style="width:100%">${ic("icone")}Changer d'icône</button>`+coche("pInv","Clair sur fond noir",it.inverse);
-  if(it.type==="trait")h+=cur("pHaut","Épaisseur",it.h,1,24);
+  if(it.type==="trait")h+=`<div class="gestes traits">${Object.entries(TRAITS).map(([k,l])=>`<button data-trait="${k}" aria-pressed="${k===(it.style||"plein")}">${l}</button>`).join("")}</div>`
+    +(ondule(it)?cur("pEp","Épaisseur",it.ep,1,14)+cur("pHaut","Hauteur",it.h,8,60):cur("pHaut","Épaisseur",it.h,1,24));
   }
   p.innerHTML=h;p.scrollTop=0;
+  const po=p.querySelector("[data-po][aria-pressed=true]");if(po)po.parentElement.scrollLeft=po.offsetLeft-po.parentElement.offsetLeft-60;   // la police choisie reste visible
+  p.querySelectorAll("[data-trait]").forEach(b=>{
+    const style=b.dataset.trait,o={style,w:104,h:6,ep:5};if(ondule(o))o.h=24;if(style==="double")o.h=12;
+    const c=toile(104,28),x=c.getContext("2d");x.translate(0,14-o.h/2);dTrait(o,x);b.prepend(c);
+    b.onclick=()=>{
+      const avant=ondule(it),m=it.y+it.h/2;it.style=style;
+      if(ondule(it)&&!avant){it.ep=borne(it.h,1,14);it.h=Math.max(16,it.ep*4)}else if(!ondule(it)&&avant)it.h=it.ep;
+      if(style==="double")it.h=Math.max(6,it.h);
+      delete it.bw;delete it.bh;it.y=Math.round(m-it.h/2);retenir(it);change()}});
   const lie=(id,ev,f)=>{const n=$(id);if(n)n[ev]=()=>{f(n);change(false)}};
   const choix=(a,f)=>p.querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>{f(b.dataset[a]);p.querySelectorAll(`[data-${a}]`).forEach(o=>o.setAttribute("aria-pressed",o===b));change(false)});
   if($("#pTexte")){$("#pTexte").value=it.texte;lie("#pTexte","oninput",n=>{it.texte=n.value;noteQR(it)});noteQR(it)}

@@ -23,7 +23,7 @@ function numerote(it,d,num){                  // le gabarit donne la même taill
   const large="8".repeat(Math.max(...valeurs(d).map(v=>v.length)));
   return{...it,texte:it.texte.replaceAll("#",num),gabarit:it.texte.replaceAll("#",large)};
 }
-function recaler(m,align,px,g,d){             // Caveat penche : ses lettres dépassent la place qu'elles annoncent, on se cale sur l'encre
+function recaler(m,align,px,g,d){             // les polices fantaisie débordent de la place qu'elles annoncent : on se cale sur l'encre
   const l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight;
   return align==="center"?(l-r)/2:align==="left"?Math.max(Math.min(0,d-px-r),g-px+l):Math.min(Math.max(0,g-px+l),d-px-r);
 }
@@ -34,7 +34,7 @@ function dTexte(it,x){
   const m=mesurer(x,l,p,t);x.textAlign=it.align;x.textBaseline="alphabetic";x.fillStyle="#000";
   const px=it.align==="left"?marge:it.align==="right"?it.w-marge:it.w/2;
   if(it.inverse){x.fillRect(0,0,it.w,it.h);x.globalCompositeOperation="destination-out"}
-  l.forEach((s,i)=>x.fillText(s,px+(p[0]==="Caveat"?recaler(x.measureText(s),it.align,px,marge,it.w-marge):0),Math.round((it.h-m.h)/2+m.a+i*m.il)));
+  l.forEach((s,i)=>x.fillText(s,px+(p[3]?recaler(x.measureText(s),it.align,px,marge,it.w-marge):0),Math.round((it.h-m.h)/2+m.a+i*m.il)));
   x.globalCompositeOperation="source-over";
 }
 function moduleQR(it){
@@ -47,6 +47,31 @@ function dQR(it,x){
   const{q,n,k}=r;if(k<1)return;
   const ox=Math.floor((it.w-n*k)/2),oy=Math.floor((it.h-n*k)/2);x.fillStyle="#000";
   for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))x.fillRect(ox+b*k,oy+a*k,k,k);
+}
+const TRAITS={plein:"Plein",tirets:"Tirets",points:"Points",mixte:"Mixte",double:"Double",vague:"Vague",zigzag:"Zigzag",creneaux:"Créneaux"};
+const ondule=it=>["vague","zigzag","creneaux"].includes(it.style);   // h est alors la hauteur des vagues, et ep l'épaisseur
+function dTrait(it,x){                       // les motifs tombent toujours juste : les deux bouts sont pareils
+  const{w,h,style}=it;x.fillStyle=x.strokeStyle="#000";
+  if(ondule(it)){
+    const e=Math.min(it.ep||3,h),l=w-e,n=Math.max(1,Math.round(l/Math.max(h*1.4,e*3+3))),haut=e/2,bas=h-e/2;
+    x.lineWidth=e;x.lineJoin=x.lineCap="round";x.beginPath();
+    if(style==="vague")for(let X=0;X<=l;X++)x.lineTo(haut+X,h/2+(bas-haut)/2*Math.cos(2*Math.PI*n*X/l));
+    if(style==="zigzag")for(let i=0;i<=2*n;i++)x.lineTo(haut+i*l/(2*n),i%2?haut:bas);
+    if(style==="creneaux"){x.lineJoin="miter";x.lineCap="square";const q=l/(2*n+1);for(let i=0;i<=2*n;i++)for(const k of[i,i+1])x.lineTo(haut+Math.round(k*q),i%2?haut:bas)}
+    return x.stroke();
+  }
+  if(style==="double"){const e=Math.max(1,Math.round(h/3));x.fillRect(0,0,w,e);return x.fillRect(0,h-e,w,e)}
+  const point=X=>{if(h>3){x.beginPath();x.arc(X+h/2,h/2,h/2,0,7);x.fill()}else x.fillRect(Math.round(X),0,h,h)};
+  if(style==="points"&&w>=h){
+    const n=Math.floor((w-h)/(h+Math.max(3,h*.8)));if(n<1)return point((w-h)/2);
+    for(let i=0;i<=n;i++)point(i*(w-h)/n);return;
+  }
+  if(style==="tirets"||style==="mixte"){     // n espaces entre n+1 tirets ; en mixte, chaque espace contient un point
+    const vide=Math.max(3,Math.round(1.5*h)),trou=style==="mixte"?2*vide+h:vide,long=style==="mixte"?Math.max(8,4*h):Math.max(6,3*h);
+    const n=Math.max(1,Math.round((w-long)/(long+trou))),l=(w-n*trou)/(n+1);
+    if(l>=2){for(let i=0;i<=n;i++){const X=i*(l+trou),g=Math.round(X);x.fillRect(g,0,Math.round(X+l)-g,h);if(style==="mixte"&&i<n)point(X+l+vide)}return}
+  }
+  x.fillRect(0,0,w,h);
 }
 function dIcone(it,x){
   const o=it.src&&image(it.src),f=ICONES[it.icone];if(o?!o.ok:!f)return;const m=it.inverse?6:0,k=(Math.min(it.w,it.h)-2*m)/24;x.fillStyle="#000";
@@ -77,7 +102,7 @@ function rendre(d,num=valeurs(d)[0]){
     else if(it.type==="qr")dQR(it,tx);
     else if(it.type==="icone")dIcone(it,tx);
     else if(it.type==="image")dImage(it,t,tx);
-    else if(it.type==="trait")tx.fillRect(0,0,it.w,it.h);
+    else if(it.type==="trait")dTrait(it,tx);
     else if(it.type==="cadre"){const e=it.ep;tx.lineWidth=e;tx.beginPath();tx.roundRect(e/2,e/2,Math.max(1,it.w-e),Math.max(1,it.h-e),it.rond);tx.stroke()}
     binaire(t);x.drawImage(t,0,0);
   }

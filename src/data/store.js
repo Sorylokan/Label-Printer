@@ -1,7 +1,10 @@
 "use strict";
 const $=s=>document.querySelector(s);
 const DPM=8, TETE=96;                       // 8 points par mm, tête de 96 points (12 mm)
-const POLICES=[["Barlow",700,"Barlow, simple"],["Bebas Neue",400,"Bebas, affiche"],["Fredoka",600,"Fredoka, rond"],["Caveat",700,"Caveat, manuscrit"],["Zilla Slab",600,"Zilla, empattements"],["Space Mono",700,"Space Mono, machine"]];
+// [famille, graisse, nom affiché, calée sur l'encre]. Ajouter à la fin seulement : les étiquettes retiennent le rang.
+const POLICES=[["Barlow",700,"Barlow, simple"],["Bebas Neue",400,"Bebas, affiche"],["Fredoka",600,"Fredoka, rond"],["Caveat",700,"Caveat, manuscrit",true],["Zilla Slab",600,"Zilla, empattements"],["Space Mono",700,"Space Mono, machine"],
+  ["Pacifico",400,"Pacifico, pinceau rond",true],["Lobster",400,"Lobster, enseigne",true],["Permanent Marker",400,"Marqueur, feutre",true],["Amatic SC",700,"Amatic, fin et étroit",true],
+  ["Chewy",400,"Chewy, bonbon",true],["Righteous",400,"Righteous, rétro",true],["Bungee",400,"Bungee, gros panneau",true],["Press Start 2P",400,"Pixel, jeu vidéo",true]];
 const borne=(v,a,b)=>Math.min(b,Math.max(a,v));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const fr=n=>String(Math.round(n*100)/100).replace(".",",");

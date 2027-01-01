@@ -19,7 +19,8 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 ## Features
 
 - Text, QR codes, icons, images, frames and lines
-- Text that grows to fill its box
+- 14 fonts, and text that grows to fill its box
+- 8 line styles: solid, dashed, dotted, dash-dot, double, wave, zigzag, battlement
 - Rotation and mirroring (except QR codes, which stay upright so phones can read them)
 - Layers, locking, undo and redo
 - Rolls: each one keeps its size, colour and alignment, and the page asks you to swap when a label needs another one
