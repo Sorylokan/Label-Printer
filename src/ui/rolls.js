@@ -10,18 +10,27 @@ const TAILLES = [
   [15, 30],
   [15, 50],
 ];
+// Chaque couleur a son nom dans locales/, sous la clé color.<nom>.
 const COULEURS = [
-  ["Blanc", PAPIER],
-  ["Jaune", "#e6c564"],
-  ["Orange", "#dd9a63"],
-  ["Rose", "#dfa0aa"],
-  ["Violet", "#b9a3cf"],
-  ["Bleu", "#93b6c9"],
-  ["Vert", "#a3bf95"],
-  ["Argent", "#b9b8b4"],
+  ["blanc", PAPIER],
+  ["jaune", "#e6c564"],
+  ["orange", "#dd9a63"],
+  ["rose", "#dfa0aa"],
+  ["violet", "#b9a3cf"],
+  ["bleu", "#93b6c9"],
+  ["vert", "#a3bf95"],
+  ["argent", "#b9b8b4"],
 ];
 
-const dimensions = ({ lar, lon }) => `${nombreFr(lar)} × ${nombreFr(lon)}`;
+const dimensions = ({ lar, lon }) => `${nombreLocal(lar)} × ${nombreLocal(lon)}`;
+
+// Un rouleau qui porte un nom de couleur, dans n'importe quelle langue, suit celle de la page.
+function nomRouleau({ nom }) {
+  const connue = COULEURS.find(([cle]) =>
+    Object.values(LOCALES).some((textes) => textes[`color.${cle}`] === nom),
+  );
+  return connue ? t(`color.${connue[0]}`) : nom;
+}
 
 // ---------- Liste ----------
 
@@ -38,11 +47,11 @@ function ligneRouleau(rouleau) {
   ligne.innerHTML = `
     <button class="qui" aria-pressed="${choisi}">
       <i class="pastille"></i>
-      <span class="g"><b></b>${enPlace ? "<small>dans l'imprimante</small>" : ""}</span>
+      <span class="g"><b></b>${enPlace ? `<small>${t("roll.inPrinter")}</small>` : ""}</span>
       <span class="mesures">${dimensions(rouleau)} mm</span>
     </button>
-    ${choisi ? `<button class="rond" aria-label="Modifier ce rouleau" title="Modifier">${picto("crayon")}</button>` : ""}`;
-  ligne.querySelector("b").textContent = rouleau.nom;
+    ${choisi ? `<button class="rond" aria-label="${t("roll.editThis")}" title="${t("action.edit")}">${picto("crayon")}</button>` : ""}`;
+  ligne.querySelector("b").textContent = nomRouleau(rouleau);
   ligne.querySelector("i").style.background = rouleau.couleur;
   ligne.querySelector(".qui").onclick = () => prendre(rouleau);
   if (choisi) ligne.querySelector(".rond").onclick = () => ouvrirFiche(rouleau);
@@ -97,10 +106,10 @@ let enFiche = null; // null pour un nouveau rouleau
 
 function ouvrirFiche(rouleau) {
   enFiche = rouleau;
-  const [nom, couleur] = COULEURS[1];
-  const valeursFiche = rouleau || { nom, couleur, lar: 14, lon: 30 };
-  $("#ficheTitre").textContent = rouleau ? "Modifier le rouleau" : "Nouveau rouleau";
-  $("#rNom").value = valeursFiche.nom;
+  const [cle, couleur] = COULEURS[1];
+  const valeursFiche = rouleau || { nom: t(`color.${cle}`), couleur, lar: 14, lon: 30 };
+  $("#ficheTitre").textContent = t(rouleau ? "roll.editTitle" : "roll.newTitle");
+  $("#rNom").value = nomRouleau(valeursFiche);
   $("#rLar").value = valeursFiche.lar;
   $("#rLon").value = valeursFiche.lon;
   $("#rCouleur").value = valeursFiche.couleur;
@@ -130,15 +139,17 @@ $$("#rTailles button").forEach((bouton, i) => {
 });
 
 $("#rCouleurs").innerHTML = COULEURS.map(
-  ([nom, couleur]) =>
-    `<button aria-label="${nom}" title="${nom}" style="background: ${couleur}"></button>`,
+  ([cle, couleur]) =>
+    `<button data-i18n-title="color.${cle}" style="background: ${couleur}"></button>`,
 ).join("");
 $$("#rCouleurs button").forEach((bouton, i) => {
   bouton.onclick = () => {
     // Le nom suit la couleur, sauf s'il a été choisi à la main.
     const nom = $("#rNom").value.trim();
-    if (!nom || COULEURS.some(([connu]) => connu === nom)) $("#rNom").value = COULEURS[i][0];
-    $("#rCouleur").value = COULEURS[i][1];
+    const [cle, couleur] = COULEURS[i];
+    if (!nom || COULEURS.some(([c]) => t(`color.${c}`) === nom))
+      $("#rNom").value = t(`color.${cle}`);
+    $("#rCouleur").value = couleur;
     marquerChoix();
   };
 });
@@ -149,7 +160,7 @@ $("#ficheNon").onclick = () => $("#fiche").close();
 
 $("#ficheOk").onclick = () => {
   const saisie = {
-    nom: $("#rNom").value.trim() || "Rouleau",
+    nom: $("#rNom").value.trim() || t("roll.defaultName"),
     lon: entier($("#rLon").value, 10, 120, 30),
     lar: entier($("#rLar").value, 12, 16, 14),
     couleur: $("#rCouleur").value,
@@ -177,10 +188,7 @@ $("#ficheOk").onclick = () => {
 $("#ficheOter").onclick = () => {
   const utilisations = biblio.filter((d) => d.rouleau === enFiche.id).length;
   if (utilisations) {
-    $("#ficheMsg").textContent =
-      utilisations > 1
-        ? `${utilisations} étiquettes utilisent ce rouleau. Change-les de rouleau d'abord.`
-        : "Une étiquette utilise ce rouleau. Change-la de rouleau d'abord.";
+    $("#ficheMsg").textContent = tn("roll.inUse", utilisations);
     return;
   }
 
@@ -191,7 +199,7 @@ $("#ficheOter").onclick = () => {
   garderReglages();
   $("#fiche").close();
   rouleaux();
-  avis(`Rouleau « ${supprime.nom} » supprimé.`, "Remettre", () => {
+  avis(t("roll.deleted", { name: nomRouleau(supprime) }), t("action.bringBack"), () => {
     reglages.rouleaux.push(supprime);
     reglages.enPlace = enPlace;
     garderReglages();

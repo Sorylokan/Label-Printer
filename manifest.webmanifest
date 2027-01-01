@@ -1,8 +1,8 @@
 {
   "name": "Label Printer",
   "short_name": "Label Printer",
-  "description": "Créer et imprimer des étiquettes sur l'imprimante Fichero.",
-  "lang": "fr",
+  "description": "Design and print labels on the Fichero printer.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

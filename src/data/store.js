@@ -19,7 +19,7 @@ const POLICES = [
   { famille: "Space Mono", graisse: 700, nom: "Space Mono" },
   { famille: "Pacifico", graisse: 400, nom: "Pacifico", surEncre: true },
   { famille: "Lobster", graisse: 400, nom: "Lobster", surEncre: true },
-  { famille: "Permanent Marker", graisse: 400, nom: "Marqueur", surEncre: true },
+  { famille: "Permanent Marker", graisse: 400, nom: "Marker", surEncre: true },
   { famille: "Amatic SC", graisse: 700, nom: "Amatic", surEncre: true },
   { famille: "Chewy", graisse: 400, nom: "Chewy", surEncre: true },
   { famille: "Righteous", graisse: 400, nom: "Righteous", surEncre: true },
@@ -29,7 +29,6 @@ const POLICES = [
 
 const borne = (valeur, min, max) => Math.min(max, Math.max(min, valeur));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const nombreFr = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 
 function lire(cle, defaut) {
   try {
@@ -53,14 +52,14 @@ function ecrire(cle, valeur) {
 // Dimensions de l'étiquette en mm ; positions et tailles des éléments en points.
 const neuve = () => ({
   id: uid(),
-  nom: "Nouvelle étiquette",
+  nom: t("labels.new"),
   lon: 30,
   lar: 14,
   items: [
     {
       id: uid(),
       type: "texte",
-      texte: "Bonjour",
+      texte: t("labels.firstText"),
       police: 0,
       taille: 0,
       align: "center",
@@ -104,7 +103,7 @@ function rattacher(d) {
   if (!rouleau) {
     rouleau = {
       id: uid(),
-      nom: "Blanc",
+      nom: t("color.blanc"),
       lon: d.lon,
       lar: d.lar,
       couleur: PAPIER,
@@ -149,7 +148,7 @@ let attenteHistorique;
 function garder() {
   ecrire("etq.courante", doc.id);
   if (!ecrire("etq.biblio", biblio)) {
-    avis("Le stockage du navigateur est plein : sauvegarde tes étiquettes puis supprimes-en.");
+    avis(t("labels.storageFull"));
   }
 }
 

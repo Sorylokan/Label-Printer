@@ -925,6 +925,10 @@ body.file #vueListe {
   text-overflow: ellipsis;
 }
 
+#langues button {
+  min-width: 52px;
+}
+
 #fichiers {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -1,5 +1,5 @@
 "use strict";
-// Liste des étiquettes, sauvegarde et restauration, noirceur, thème et messages.
+// Liste des étiquettes, sauvegarde et restauration, noirceur, langue, thème et messages.
 
 // ---------- Mes étiquettes ----------
 
@@ -16,7 +16,7 @@ function cartes() {
       const carte = document.createElement("button");
       carte.className = `carte${d.id === doc.id ? " ici" : ""}`;
       const nom = document.createElement("span");
-      nom.textContent = d.nom || "Sans nom";
+      nom.textContent = d.nom || t("labels.untitled");
       carte.append(vignette(d), nom);
       carte.onclick = () => ouvrir(d);
       return carte;
@@ -46,7 +46,11 @@ $("#nouvelle").onclick = () => {
 
 $("#dupliquer").onclick = () => {
   valider();
-  const copie = { ...structuredClone(doc), id: uid(), nom: `${doc.nom} (copie)` };
+  const copie = {
+    ...structuredClone(doc),
+    id: uid(),
+    nom: t("labels.copyName", { name: doc.nom }),
+  };
   biblio.unshift(copie);
   ouvrir(copie);
 };
@@ -58,7 +62,7 @@ $("#supprimer").onclick = () => {
   biblio.splice(rang, 1);
   if (!biblio.length) biblio.push(neuve());
   ouvrir(biblio[Math.min(rang, biblio.length - 1)]);
-  avis(`« ${supprimee.nom} » supprimée.`, "Remettre", () => {
+  avis(t("labels.deleted", { name: supprimee.nom }), t("action.bringBack"), () => {
     biblio.splice(rang, 0, supprimee);
     ouvrir(supprimee);
   });
@@ -71,7 +75,7 @@ $("#exporter").onclick = () => {
   const contenu = JSON.stringify({ format: "etiquettes-1", biblio, reglages });
   const lien = document.createElement("a");
   lien.href = URL.createObjectURL(new Blob([contenu], { type: "application/json" }));
-  lien.download = "mes-etiquettes.json";
+  lien.download = `${t("labels.fileName")}.json`;
   lien.click();
   setTimeout(() => URL.revokeObjectURL(lien.href), 5000);
 };
@@ -87,7 +91,7 @@ const estImage = (src) => /^data:image\//.test(src);
 const DEBORD_MAX = 960;
 
 function importable(it) {
-  if (!it || !Object.hasOwn(NOMS, it.type)) return false;
+  if (!it || !TYPES.includes(it.type)) return false;
   if (it.type === "image") return estImage(it.src);
   if (it.type === "icone") return Object.hasOwn(ICONES, it.icone) || estImage(it.src);
   return true;
@@ -116,7 +120,7 @@ function assainirElement(it) {
     rond: entier(it.rond, 0, 46, 8),
   };
   if (it.type === "image") propre.src = it.src;
-  if (it.type === "trait" && Object.hasOwn(TRAITS, it.style)) propre.style = it.style;
+  if (it.type === "trait" && TRAITS.includes(it.style)) propre.style = it.style;
   if (it.type === "icone") {
     if (estImage(it.src)) {
       propre.icone = "";
@@ -141,7 +145,7 @@ function assainirSerie(serie) {
 
 const assainir = (d) => ({
   id: uid(),
-  nom: String(d.nom || "Sans nom").slice(0, 60),
+  nom: String(d.nom || t("labels.untitled")).slice(0, 60),
   lon: entier(d.lon, 10, 120, 30),
   lar: entier(d.lar, 12, 16, 14),
   rouleau: String(d.rouleau || ""),
@@ -156,7 +160,7 @@ const assainirCorrection = (cal) => ({
 
 const assainirRouleau = (r) => ({
   id: r.id,
-  nom: String(r.nom || "Rouleau").slice(0, 30),
+  nom: String(r.nom || t("roll.defaultName")).slice(0, 30),
   lon: entier(r.lon, 10, 120, 30),
   lar: entier(r.lar, 12, 16, 14),
   couleur: /^#[0-9a-f]{6}$/i.test(r.couleur) ? r.couleur : PAPIER,
@@ -172,8 +176,10 @@ function importerRouleaux(liste, etiquettes) {
   for (const brut of Array.isArray(liste) ? liste : []) {
     if (typeof brut?.id !== "string") continue;
     const rouleau = assainirRouleau(brut);
-    const identique = reglages.rouleaux.find((r) =>
-      ["nom", "lon", "lar", "couleur"].every((cle) => r[cle] === rouleau[cle]),
+    const identique = reglages.rouleaux.find(
+      (r) =>
+        nomRouleau(r) === nomRouleau(rouleau) &&
+        ["lon", "lar", "couleur"].every((cle) => r[cle] === rouleau[cle]),
     );
     if (identique) {
       rattacherA(rouleau.id, identique.id);
@@ -205,7 +211,7 @@ $("#sauvegarde").onchange = async (evenement) => {
   try {
     const contenu = JSON.parse(await fichier.text());
     const nouvelles = contenu.biblio.filter((d) => Array.isArray(d?.items)).map(assainir);
-    if (!nouvelles.length) throw Error("Aucune étiquette dans ce fichier.");
+    if (!nouvelles.length) throw Error("fichier sans étiquette");
     valider();
     importerRouleaux(contenu.reglages?.rouleaux, nouvelles);
     importerAnciensAlignements(contenu.reglages?.cal);
@@ -213,14 +219,13 @@ $("#sauvegarde").onchange = async (evenement) => {
     biblio.unshift(...nouvelles);
     garderReglages();
     ouvrir(nouvelles[0]);
-    const accord = nouvelles.length > 1 ? "s ajoutées" : " ajoutée";
-    avis(`${nouvelles.length} étiquette${accord}.`);
+    avis(tn("labels.imported", nouvelles.length));
   } catch {
-    avis("Ce fichier n'est pas une sauvegarde d'étiquettes.");
+    avis(t("labels.badFile"));
   }
 };
 
-// ---------- Noirceur et thème ----------
+// ---------- Noirceur, langue et thème ----------
 
 function noirceur() {
   for (const bouton of $$("[data-d]")) {
@@ -235,6 +240,32 @@ for (const bouton of $$("[data-d]")) {
     noirceur();
   };
 }
+
+function marquerLangue() {
+  for (const bouton of $$("#langues button")) {
+    bouton.setAttribute("aria-pressed", bouton.lang === langue);
+  }
+}
+
+$("#langues").replaceChildren(
+  ...Object.entries(LANGUES).map(([code, nom]) => {
+    const bouton = document.createElement("button");
+    bouton.lang = code;
+    bouton.textContent = code.toUpperCase();
+    bouton.title = nom;
+    bouton.setAttribute("aria-label", nom);
+    bouton.onclick = () => {
+      langue = code;
+      ecrire("etq.langue", code);
+      marquerLangue();
+      traduirePage();
+      afficherEtat();
+      toutAfficher();
+    };
+    return bouton;
+  }),
+);
+marquerLangue();
 
 // Sur téléphone, la barre du navigateur prend la couleur du fond.
 function colorerNavigateur() {

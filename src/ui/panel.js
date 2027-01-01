@@ -1,14 +1,7 @@
 "use strict";
 // Onglets, liste des éléments et réglages de l'élément choisi.
 
-const NOMS = {
-  texte: "Texte",
-  qr: "QR code",
-  image: "Image",
-  icone: "Icône",
-  cadre: "Cadre",
-  trait: "Trait",
-};
+const TYPES = ["texte", "qr", "image", "icone", "cadre", "trait"];
 
 let vue = "contenu"; // ou "position"
 let dernierPanneau = null; // élément affiché au passage précédent
@@ -41,29 +34,29 @@ for (const bouton of $$("[data-pas]")) {
 // ---------- Liste des éléments ----------
 
 function nomDe(it) {
-  if (it.type === "texte") return it.texte.replace(/\s+/g, " ").trim() || "Texte vide";
-  if (it.type === "qr") return `QR : ${it.texte}`;
+  if (it.type === "texte") return it.texte.replace(/\s+/g, " ").trim() || t("layers.emptyText");
+  if (it.type === "qr") return t("layers.qr", { text: it.texte });
   if (it.type === "icone") {
-    if (it.src) return it.nom || "Mon icône";
-    return ICONES[it.icone]?.[0].split(" ")[0] || "Icône";
+    if (it.src) return it.nom || t("layers.myIcon");
+    return ICONES[it.icone] ? t(`icon.${it.icone}`).split(",")[0] : t("type.icone");
   }
   if (it.type === "trait" && it.style && it.style !== "plein") {
-    return `Trait, ${TRAITS[it.style].toLowerCase()}`;
+    return t("layers.line", { style: t(`line.${it.style}`).toLowerCase() });
   }
-  return NOMS[it.type];
+  return t(`type.${it.type}`);
 }
 
 function apercuDe(it) {
   if (it.type !== "icone") return picto(it.type);
   if (it.src) return `<img alt="">`;
   if (!ICONES[it.icone]) return picto("icone");
-  return `<svg class="ic plein" viewBox="0 0 24 24"><path d="${ICONES[it.icone][1]}"/></svg>`;
+  return `<svg class="ic plein" viewBox="0 0 24 24"><path d="${ICONES[it.icone]}"/></svg>`;
 }
 
 function couches() {
   const liste = $("#couches");
   if (!doc.items.length) {
-    liste.innerHTML = `<p class="note">L'étiquette est vide. Commence par « Ajouter ».</p>`;
+    liste.innerHTML = `<p class="note">${t("layers.empty")}</p>`;
     return;
   }
   // Le dernier dessiné est au-dessus : on le montre en haut de la liste.
@@ -77,10 +70,10 @@ function ligneCouche(it, rang) {
   ligne.className = `couche${it.id === selection ? " ici" : ""}`;
   ligne.innerHTML = `
     <button class="qui">${apercuDe(it)}<span></span></button>
-    ${outil("haut", "Passer devant", "haut", rang === doc.items.length - 1 ? "disabled" : "")}
-    ${outil("bas", "Passer derrière", "bas", rang ? "" : "disabled")}
-    ${outil("verrou", "Verrouiller", it.verrou ? "verrou" : "libre", `aria-pressed="${!!it.verrou}"`)}
-    ${outil("modif", "Modifier", "crayon")}`;
+    ${outil("haut", t("layers.front"), "haut", rang === doc.items.length - 1 ? "disabled" : "")}
+    ${outil("bas", t("layers.back"), "bas", rang ? "" : "disabled")}
+    ${outil("verrou", t("layers.lock"), it.verrou ? "verrou" : "libre", `aria-pressed="${!!it.verrou}"`)}
+    ${outil("modif", t("action.edit"), "crayon")}`;
   ligne.querySelector("span").textContent = nomDe(it);
   if (ligne.querySelector("img")) ligne.querySelector("img").src = it.src;
 
@@ -129,8 +122,8 @@ function panneau() {
   dernierPanneau = selection;
 
   if (!it) {
-    zone.innerHTML = `<h2>Modifier</h2>
-      <div class="vide">${picto("doigt")}<p>Touche un élément sur l'étiquette pour le modifier. Glisse-le pour le déplacer, tire son coin pour l'agrandir.</p></div>`;
+    zone.innerHTML = `<h2>${t("action.edit")}</h2>
+      <div class="vide">${picto("doigt")}<p>${t("edit.nothing")}</p></div>`;
     return;
   }
 
@@ -150,13 +143,14 @@ function panneau() {
 }
 
 function htmlEntete(it) {
+  const type = t(`type.${it.type}`);
   const bouton = (nom, texte) =>
     `<button data-vue="${nom}" aria-pressed="${vue === nom}">${texte}</button>`;
-  return `<h2>${NOMS[it.type]}</h2>
+  return `<h2>${type}</h2>
     <div class="tete">
-      <div class="segments">${bouton("contenu", NOMS[it.type])}${bouton("position", "Position")}</div>
-      <button class="rond" id="pCop" aria-label="Dupliquer" title="Dupliquer">${picto("copie")}</button>
-      <button class="rond" id="pOt" aria-label="Retirer" title="Retirer">${picto("oter")}</button>
+      <div class="segments">${bouton("contenu", type)}${bouton("position", t("edit.position"))}</div>
+      <button class="rond" id="pCop" aria-label="${t("action.duplicate")}" title="${t("action.duplicate")}">${picto("copie")}</button>
+      <button class="rond" id="pOt" aria-label="${t("action.remove")}" title="${t("action.remove")}">${picto("oter")}</button>
     </div>`;
 }
 
@@ -187,34 +181,34 @@ function brancherChamp(selecteur, evenement, appliquer) {
 function htmlPosition(it) {
   if (it.type === "qr") {
     return `
-      <p class="note intro">Un QR code reste droit : penché ou en miroir, beaucoup de téléphones ne le lisent plus.</p>
+      <p class="note intro">${t("edit.qrUpright")}</p>
       <div class="gestes par2">
-        <button id="pMil">${picto("milieu")}Centrer</button>
-        <button id="pPlein">${picto("plein")}Remplir</button>
+        <button id="pMil">${picto("milieu")}${t("edit.center")}</button>
+        <button id="pPlein">${picto("plein")}${t("edit.fill")}</button>
       </div>`;
   }
   const angle = it.rot || 0;
   const [horizontal, vertical] = axesMiroir(it);
   return `
     <div class="ligne">
-      <label for="pAngle">Angle (degrés)</label>
+      <label for="pAngle">${t("edit.angleDegrees")}</label>
       <span class="pas">
-        <button data-tour="-1" aria-label="Un degré de moins">−</button>
+        <button data-tour="-1" aria-label="${t("edit.lessDegree")}">−</button>
         <input id="pAngle" type="number" min="-180" max="180" value="${angle}">
-        <button data-tour="1" aria-label="Un degré de plus">+</button>
+        <button data-tour="1" aria-label="${t("edit.moreDegree")}">+</button>
       </span>
     </div>
-    <input type="range" id="pCurseur" min="-180" max="180" value="${angle}" aria-label="Angle">
+    <input type="range" id="pCurseur" min="-180" max="180" value="${angle}" aria-label="${t("edit.angle")}">
     <div class="gestes">
       <button data-tour="-90">${picto("tourner-g")}−90°</button>
       <button data-tour="90">${picto("tourner")}+90°</button>
-      <button id="pMh" aria-pressed="${!!it[horizontal]}">${picto("miroirh")}Miroir H</button>
-      <button id="pMv" aria-pressed="${!!it[vertical]}">${picto("miroirv")}Miroir V</button>
+      <button id="pMh" aria-pressed="${!!it[horizontal]}">${picto("miroirh")}${t("edit.mirrorH")}</button>
+      <button id="pMv" aria-pressed="${!!it[vertical]}">${picto("miroirv")}${t("edit.mirrorV")}</button>
     </div>
     <div class="gestes par3">
-      <button data-droit>${picto("trait")}Redresser</button>
-      <button id="pMil">${picto("milieu")}Centrer</button>
-      <button id="pPlein">${picto("plein")}Remplir</button>
+      <button data-droit>${picto("trait")}${t("edit.straighten")}</button>
+      <button id="pMil">${picto("milieu")}${t("edit.center")}</button>
+      <button id="pPlein">${picto("plein")}${t("edit.fill")}</button>
     </div>`;
 }
 
@@ -264,33 +258,33 @@ function brancherPosition(it, zone) {
 // ---------- Vue « Contenu » ----------
 
 const ALIGNEMENTS = [
-  ["left", "gauche", "À gauche"],
-  ["center", "centre", "Au centre"],
-  ["right", "droite", "À droite"],
+  ["left", "gauche", "edit.alignLeft"],
+  ["center", "centre", "edit.alignCenter"],
+  ["right", "droite", "edit.alignRight"],
 ];
 
-const texteTaille = (it) => it.taille || "remplit la zone";
+const texteTaille = (it) => it.taille || t("edit.sizeAuto");
 
 function htmlContenu(it) {
   switch (it.type) {
     case "texte":
       return htmlTexte(it) + htmlNumerotation();
     case "qr":
-      return `<textarea id="pTexte" aria-label="Contenu du QR code"></textarea>
+      return `<textarea id="pTexte" aria-label="${t("qr.content")}"></textarea>
         <p class="note" id="pQR"></p>${htmlNumerotation()}`;
     case "image":
       return (
-        htmlBascule("pPhoto", "Tramer (pour les photos)", it.photo) +
-        htmlBascule("pInv", "Inverser noir et clair", it.inverse) +
-        htmlCurseur("pLum", "Luminosité", it.lum, -110, 110)
+        htmlBascule("pPhoto", t("edit.dither"), it.photo) +
+        htmlBascule("pInv", t("edit.invert"), it.inverse) +
+        htmlCurseur("pLum", t("edit.brightness"), it.lum, -110, 110)
       );
     case "icone":
-      return `<button id="pIcone">${picto("icone")}Changer d'icône</button>
-        ${htmlBascule("pInv", "Clair sur fond noir", it.inverse)}`;
+      return `<button id="pIcone">${picto("icone")}${t("edit.changeIcon")}</button>
+        ${htmlBascule("pInv", t("edit.lightOnBlack"), it.inverse)}`;
     case "cadre":
       return (
-        htmlCurseur("pEp", "Épaisseur", it.ep, 1, 14) +
-        htmlCurseur("pRond", "Arrondi", it.rond, 0, 46)
+        htmlCurseur("pEp", t("edit.thickness"), it.ep, 1, 14) +
+        htmlCurseur("pRond", t("edit.rounding"), it.rond, 0, 46)
       );
     case "trait":
       return htmlTrait(it);
@@ -303,46 +297,46 @@ function htmlTexte(it) {
       `<button data-police="${rang}" aria-pressed="${rang === it.police}" style="font-family: '${famille}'; font-weight: ${graisse}">${nom}</button>`,
   );
   const alignements = ALIGNEMENTS.map(
-    ([align, icone, nom]) =>
-      `<button data-align="${align}" aria-label="${nom}" aria-pressed="${it.align === align}">${picto(icone)}</button>`,
+    ([align, icone, cle]) =>
+      `<button data-align="${align}" aria-label="${t(cle)}" aria-pressed="${it.align === align}">${picto(icone)}</button>`,
   );
-  return `<textarea id="pTexte" aria-label="Texte"></textarea>
+  return `<textarea id="pTexte" aria-label="${t("type.texte")}"></textarea>
     <div class="champ polices">${polices.join("")}</div>
     <div class="champ segments">${alignements.join("")}</div>
-    ${htmlCurseur("pTaille", "Taille", it.taille, 0, 110, texteTaille(it))}
-    ${htmlBascule("pInv", "Clair sur fond noir", it.inverse)}`;
+    ${htmlCurseur("pTaille", t("edit.size"), it.taille, 0, 110, texteTaille(it))}
+    ${htmlBascule("pInv", t("edit.lightOnBlack"), it.inverse)}`;
 }
 
 function htmlNumerotation() {
   const { serie } = doc;
-  if (!serie) return `<div class="sec">${htmlBascule("pNum", "Numéroter", false)}</div>`;
+  if (!serie) return `<div class="sec">${htmlBascule("pNum", t("series.toggle"), false)}</div>`;
 
-  const champ = (cle, nom) => {
+  const champ = (cle) => {
     const [min, max] = BORNES_SERIE[cle];
-    return `<label>${nom}<input type="number" inputmode="numeric" data-serie="${cle}" min="${min}" max="${max}" value="${serie[cle]}"></label>`;
+    return `<label>${t(`series.${cle}`)}<input type="number" inputmode="numeric" data-serie="${cle}" min="${min}" max="${max}" value="${serie[cle]}"></label>`;
   };
   const numeros = valeurs(doc);
-  const total = `${numeros.length} étiquette${numeros.length > 1 ? "s" : ""}`;
-  const limite = numeros.length === SERIE_MAX ? " (le maximum)" : "";
-  const aide = estSerie(doc)
-    ? `${total}, de ${numeros[0]} à ${numeros.at(-1)}${limite}. Le signe # est remplacé par le numéro.`
-    : "Écris # dans un texte à l'endroit du numéro.";
+  const bornes = { from: numeros[0], to: numeros.at(-1) };
+  let aide = t("series.where");
+  if (numeros.length === SERIE_MAX) aide = t("series.helpMax", { n: SERIE_MAX, ...bornes });
+  else if (estSerie(doc)) aide = tn("series.help", numeros.length, bornes);
   return `<div class="sec">
-      ${htmlBascule("pNum", "Numéroter", true)}
-      <div class="quatre">${champ("de", "De")}${champ("a", "À")}${champ("pas", "Pas")}${champ("chiffres", "Chiffres")}</div>
+      ${htmlBascule("pNum", t("series.toggle"), true)}
+      <div class="quatre">${Object.keys(BORNES_SERIE).map(champ).join("")}</div>
       <p class="note">${aide}</p>
     </div>`;
 }
 
 function htmlTrait(it) {
   const actuel = it.style || "plein";
-  const styles = Object.entries(TRAITS).map(
-    ([style, nom]) =>
-      `<button data-trait="${style}" aria-pressed="${style === actuel}">${nom}</button>`,
+  const styles = TRAITS.map(
+    (style) =>
+      `<button data-trait="${style}" aria-pressed="${style === actuel}">${t(`line.${style}`)}</button>`,
   );
   const curseurs = estOndule(it)
-    ? htmlCurseur("pEp", "Épaisseur", it.ep, 1, 14) + htmlCurseur("pHaut", "Hauteur", it.h, 8, 60)
-    : htmlCurseur("pHaut", "Épaisseur", it.h, 1, 24);
+    ? htmlCurseur("pEp", t("edit.thickness"), it.ep, 1, 14) +
+      htmlCurseur("pHaut", t("edit.height"), it.h, 8, 60)
+    : htmlCurseur("pHaut", t("edit.thickness"), it.h, 1, 24);
   return `<div class="gestes traits">${styles.join("")}</div>${curseurs}`;
 }
 
@@ -469,15 +463,13 @@ function noteQR(it) {
   try {
     const { cote } = calculerQR(it);
     if (cote < 1) {
-      note.textContent =
-        "Trop de contenu pour cette taille : agrandis le QR code ou raccourcis le texte.";
+      note.textContent = t("qr.tooBig");
     } else if (cote < 3) {
-      note.textContent =
-        "Motif très fin : teste-le avec ton téléphone avant d'en imprimer plusieurs.";
+      note.textContent = t("qr.fine");
     } else {
-      note.textContent = "Assez gros pour être lu facilement.";
+      note.textContent = t("qr.good");
     }
   } catch {
-    note.textContent = "Trop de contenu pour un QR code.";
+    note.textContent = t("qr.impossible");
   }
 }

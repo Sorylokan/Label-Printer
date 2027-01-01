@@ -44,8 +44,8 @@ function dessiner() {
   const decalage = correction();
   $("#cote").textContent =
     decalage.x || decalage.y
-      ? "Hachures : non imprimé"
-      : `${rouleauDe(doc).nom} ${dimensions(doc)}`;
+      ? t("top.hatched")
+      : `${nomRouleau(rouleauDe(doc))} ${dimensions(doc)}`;
 }
 
 function bloc(classe) {
@@ -414,7 +414,7 @@ const AJOUTS = {
   texte: (longueur) =>
     ajouter({
       type: "texte",
-      texte: "Texte",
+      texte: t("type.texte"),
       police: 0,
       taille: 0,
       align: "center",
@@ -473,7 +473,7 @@ async function chargerImage(fichier) {
       h,
     });
   } catch {
-    avis("Cette image n'a pas pu être lue. Essaie en SVG, PNG ou JPG.");
+    avis(t("picker.unreadable"));
   }
 }
 

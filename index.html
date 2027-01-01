@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
@@ -81,10 +81,10 @@
 
 <div id="haut">
   <header>
-    <input id="nom" aria-label="Nom de l'étiquette" autocomplete="off" maxlength="60" enterkeyhint="done">
-    <button id="etat" aria-label="Connecter l'imprimante"><svg class="ic"><use href="#i-bt"/></svg><span id="etatTxt">Connecter</span></button>
-    <button id="enFile" aria-label="Ajouter à la file d'impression" title="Ajouter à la file"><svg class="ic"><use href="#i-file"/></svg><span>Ajouter à la file</span></button>
-    <button class="fort" id="imprimer"><svg class="ic"><use href="#i-imprimer"/></svg><span>Imprimer<span id="combien"></span></span></button>
+    <input id="nom" data-i18n-aria="top.name" aria-label="Label name" autocomplete="off" maxlength="60" enterkeyhint="done">
+    <button id="etat"><svg class="ic"><use href="#i-bt"/></svg><span id="etatTxt"></span></button>
+    <button id="enFile" data-i18n-title="top.queue" title="Add to queue" data-i18n-aria="top.queueFull" aria-label="Add to the print queue"><svg class="ic"><use href="#i-file"/></svg><span data-i18n="top.queue">Add to queue</span></button>
+    <button class="fort" id="imprimer"><svg class="ic"><use href="#i-imprimer"/></svg><span><span data-i18n="top.print">Print</span><span id="combien"></span></span></button>
   </header>
   <div id="scene">
     <div id="rouleau">
@@ -99,57 +99,57 @@
     </div>
   </div>
   <div id="barre">
-    <button class="rond" id="annuler" aria-label="Annuler" title="Annuler (Ctrl+Z)"><svg class="ic"><use href="#i-annuler"/></svg></button>
-    <button class="rond" id="retablir" aria-label="Rétablir" title="Rétablir (Ctrl+Y)"><svg class="ic"><use href="#i-retablir"/></svg></button>
+    <button class="rond" id="annuler" data-i18n-title="top.undoKeys" title="Undo (Ctrl+Z)" data-i18n-aria="top.undo" aria-label="Undo"><svg class="ic"><use href="#i-annuler"/></svg></button>
+    <button class="rond" id="retablir" data-i18n-title="top.redoKeys" title="Redo (Ctrl+Y)" data-i18n-aria="top.redo" aria-label="Redo"><svg class="ic"><use href="#i-retablir"/></svg></button>
     <p id="cote"></p>
-    <span class="pas" id="pasCopies" title="Nombre de copies">
-      <button data-pas="copies,-1" aria-label="Une copie de moins">−</button>
-      <input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies">
-      <button data-pas="copies,1" aria-label="Une copie de plus">+</button>
+    <span class="pas" id="pasCopies">
+      <button data-pas="copies,-1" data-i18n-aria="top.lessCopies" aria-label="One copy fewer">−</button>
+      <input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" data-i18n-title="top.copies" title="Number of copies">
+      <button data-pas="copies,1" data-i18n-aria="top.moreCopies" aria-label="One more copy">+</button>
     </span>
-    <span class="pas" id="pasSerie" title="Numéro affiché" hidden>
-      <button data-num="-1" aria-label="Numéro précédent">−</button>
-      <output id="numero"></output>
-      <button data-num="1" aria-label="Numéro suivant">+</button>
+    <span class="pas" id="pasSerie" hidden>
+      <button data-num="-1" data-i18n-aria="top.previousNumber" aria-label="Previous number">−</button>
+      <output id="numero" data-i18n-title="top.number" title="Number shown"></output>
+      <button data-num="1" data-i18n-aria="top.nextNumber" aria-label="Next number">+</button>
     </span>
   </div>
 </div>
 
 <main>
   <section class="volet" id="ajouter">
-    <h2>Ajouter</h2>
+    <h2 data-i18n="action.add">Add</h2>
     <div class="tuiles">
-      <button data-ajout="texte"><svg class="ic"><use href="#i-texte"/></svg>Texte</button>
-      <button data-ajout="qr"><svg class="ic"><use href="#i-qr"/></svg>QR code</button>
-      <button data-ajout="icone"><svg class="ic"><use href="#i-icone"/></svg>Icône</button>
-      <button data-ajout="image"><svg class="ic"><use href="#i-image"/></svg>Image</button>
-      <button data-ajout="cadre"><svg class="ic"><use href="#i-cadre"/></svg>Cadre</button>
-      <button data-ajout="trait"><svg class="ic"><use href="#i-trait"/></svg>Trait</button>
+      <button data-ajout="texte"><svg class="ic"><use href="#i-texte"/></svg><span data-i18n="type.texte">Text</span></button>
+      <button data-ajout="qr"><svg class="ic"><use href="#i-qr"/></svg><span data-i18n="type.qr">QR code</span></button>
+      <button data-ajout="icone"><svg class="ic"><use href="#i-icone"/></svg><span data-i18n="type.icone">Icon</span></button>
+      <button data-ajout="image"><svg class="ic"><use href="#i-image"/></svg><span data-i18n="type.image">Image</span></button>
+      <button data-ajout="cadre"><svg class="ic"><use href="#i-cadre"/></svg><span data-i18n="type.cadre">Frame</span></button>
+      <button data-ajout="trait"><svg class="ic"><use href="#i-trait"/></svg><span data-i18n="type.trait">Line</span></button>
     </div>
     <input type="file" id="fichier" accept="image/*,.svg" hidden>
   </section>
   <section class="volet" id="props"></section>
   <section class="volet" id="elements">
-    <h2>Éléments</h2>
+    <h2 data-i18n="tab.elements">Layers</h2>
     <div id="couches"></div>
   </section>
   <section class="volet" id="format">
-    <h2>Rouleau</h2>
+    <h2 data-i18n="tab.roll">Roll</h2>
     <div id="rouleaux"></div>
-    <button id="ajouterRouleau"><svg class="ic"><use href="#i-plus"/></svg>Ajouter un rouleau</button>
+    <button id="ajouterRouleau"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="roll.add">Add a roll</span></button>
     <details>
-      <summary>Réglages d'impression</summary>
+      <summary data-i18n="settings.title">Print settings</summary>
       <div class="champ">
-        <div class="lib">Noirceur</div>
+        <div class="lib" data-i18n="settings.darkness">Darkness</div>
         <div class="segments" id="densite">
-          <button data-d="0">Claire</button>
-          <button data-d="1">Moyenne</button>
-          <button data-d="2">Foncée</button>
+          <button data-d="0" data-i18n="settings.light">Light</button>
+          <button data-d="1" data-i18n="settings.medium">Medium</button>
+          <button data-d="2" data-i18n="settings.dark">Dark</button>
         </div>
       </div>
       <div class="champ">
-        <div class="lib">Alignement</div>
-        <button id="calibrer"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button>
+        <div class="lib" data-i18n="settings.alignment">Alignment</div>
+        <button id="calibrer"><svg class="ic"><use href="#i-milieu"/></svg><span data-i18n="settings.align">Adjust the alignment</span></button>
         <p class="note" id="calTexte"></p>
       </div>
     </details>
@@ -159,79 +159,83 @@
 <section class="volet" id="biblio">
   <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.300 8.700L23 12l-8.700 2.300L12 23l-2.300-8.700L1 12l8.700-2.300z"/></svg>Label Printer</h1>
   <div class="segments">
-    <button data-liste="etiquettes" aria-pressed="true">Étiquettes</button>
-    <button data-liste="file" aria-pressed="false">File<span id="fileNb"></span></button>
+    <button data-liste="etiquettes" aria-pressed="true" data-i18n="tab.labels">Labels</button>
+    <button data-liste="file" aria-pressed="false"><span data-i18n="queue.title">Queue</span><span id="fileNb"></span></button>
   </div>
   <div id="vueListe">
-    <button id="nouvelle"><svg class="ic"><use href="#i-plus"/></svg>Nouvelle étiquette</button>
+    <button id="nouvelle"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="labels.new">New label</span></button>
     <div id="liste"></div>
     <details>
-      <summary>Gérer</summary>
+      <summary data-i18n="labels.manage">Manage</summary>
       <div id="fichiers">
-        <button id="dupliquer">Dupliquer celle-ci</button>
-        <button id="supprimer">Supprimer celle-ci</button>
-        <button id="exporter">Tout sauvegarder</button>
-        <button id="importer">Restaurer</button>
+        <button id="dupliquer" data-i18n="labels.duplicate">Duplicate this one</button>
+        <button id="supprimer" data-i18n="labels.delete">Delete this one</button>
+        <button id="exporter" data-i18n="labels.export">Back up all</button>
+        <button id="importer" data-i18n="labels.import">Restore</button>
+      </div>
+      <div class="ligne">
+        <span data-i18n="labels.language">Language</span>
+        <div class="segments" id="langues" role="group" data-i18n-aria="labels.language" aria-label="Language"></div>
       </div>
       <label class="bascule">
-        <span>Thème clair</span>
+        <span data-i18n="labels.lightTheme">Light theme</span>
         <input type="checkbox" role="switch" id="theme">
       </label>
       <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
-      <p class="note">Tes étiquettes restent dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
-      <p class="note">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
+      <p class="note" data-i18n="labels.where">Your labels stay in this browser. Keep a backup file too.</p>
+      <p class="note" data-i18n-html="labels.credit">Printer protocol documented by <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
     </details>
   </div>
   <div id="vueFile">
-    <p class="vide" id="fileVide">La file est vide. Ajoute des étiquettes avec le bouton <svg class="ic"><use href="#i-file"/></svg> en haut, puis imprime-les d'un coup.</p>
+    <p class="vide" id="fileVide"></p>
     <div id="fileListe"></div>
     <div id="fileFin">
       <p class="note" id="fileNote"></p>
       <button class="fort" id="fileOk"></button>
-      <button class="nu" id="fileVider">Vider la file</button>
+      <button class="nu" id="fileVider" data-i18n="queue.clear">Clear the queue</button>
     </div>
   </div>
 </section>
 
-<nav id="onglets" aria-label="Outils">
-  <button data-onglet="ajouter"><svg class="ic"><use href="#i-plus"/></svg>Ajouter</button>
-  <button data-onglet="modifier"><svg class="ic"><use href="#i-crayon"/></svg>Modifier</button>
-  <button data-onglet="elements"><svg class="ic"><use href="#i-couches"/></svg>Éléments</button>
-  <button data-onglet="format"><svg class="ic"><use href="#i-bobine"/></svg>Rouleau</button>
-  <button data-onglet="biblio"><svg class="ic"><use href="#i-pile"/></svg>Étiquettes</button>
+<nav id="onglets" data-i18n-aria="tab.tools" aria-label="Tools">
+  <button data-onglet="ajouter"><svg class="ic"><use href="#i-plus"/></svg><span data-i18n="action.add">Add</span></button>
+  <button data-onglet="modifier"><svg class="ic"><use href="#i-crayon"/></svg><span data-i18n="action.edit">Edit</span></button>
+  <button data-onglet="elements"><svg class="ic"><use href="#i-couches"/></svg><span data-i18n="tab.elements">Layers</span></button>
+  <button data-onglet="format"><svg class="ic"><use href="#i-bobine"/></svg><span data-i18n="tab.roll">Roll</span></button>
+  <button data-onglet="biblio"><svg class="ic"><use href="#i-pile"/></svg><span data-i18n="tab.labels">Labels</span></button>
 </nav>
 
 <dialog id="cal" aria-labelledby="calTitre">
-  <h2 id="calTitre">Régler l'alignement</h2>
-  <p id="calAide">Imprime un test et tiens l'étiquette avec le mot «&nbsp;haut&nbsp;» en haut à gauche. Si la croix est trop à droite, pousse-la vers la gauche, puis réimprime.</p>
-  <div id="calEtq" tabindex="0" role="application" aria-label="Décalage de l'impression, flèches pour pousser">
+  <h2 id="calTitre" data-i18n="settings.align">Adjust the alignment</h2>
+  <p id="calAide" data-i18n="align.help">Print a test and hold the label with the word “top” at the top left. If the cross is too far right, push it left, then print again.</p>
+  <div id="calEtq" tabindex="0" role="application" data-i18n-aria="align.area" aria-label="Print offset, use the arrow keys to push">
     <canvas id="calDessin"></canvas>
   </div>
   <div class="pas">
-    <button data-cal="-1,0" aria-label="Pousser vers la gauche">←</button>
+    <button data-cal="-1,0" data-i18n-aria="align.pushLeft" aria-label="Push left">←</button>
     <output id="calX"></output>
-    <button data-cal="1,0" aria-label="Pousser vers la droite">→</button>
+    <button data-cal="1,0" data-i18n-aria="align.pushRight" aria-label="Push right">→</button>
   </div>
   <div class="pas">
-    <button data-cal="0,-1" aria-label="Pousser vers le haut">↑</button>
+    <button data-cal="0,-1" data-i18n-aria="align.pushUp" aria-label="Push up">↑</button>
     <output id="calY"></output>
-    <button data-cal="0,1" aria-label="Pousser vers le bas">↓</button>
+    <button data-cal="0,1" data-i18n-aria="align.pushDown" aria-label="Push down">↓</button>
   </div>
   <p class="note" id="calRepere"></p>
-  <button id="calTest">Imprimer un test</button>
+  <button id="calTest" data-i18n="align.test">Print a test</button>
   <p class="note" id="calMsg" role="status"></p>
   <div class="fin">
-    <button id="calZero" class="nu" aria-label="Remettre la correction à zéro">À zéro</button>
+    <button id="calZero" class="nu" data-i18n-aria="align.resetFull" aria-label="Reset the correction to zero" data-i18n="align.reset">Reset</button>
     <span class="g"></span>
-    <button id="calFermer" class="nu">Annuler</button>
-    <button id="calOk">Enregistrer</button>
+    <button id="calFermer" class="nu" data-i18n="action.cancel">Cancel</button>
+    <button id="calOk" data-i18n="action.save">Save</button>
   </div>
 </dialog>
 
-<dialog id="choixIcone" aria-label="Choisir une icône">
+<dialog id="choixIcone" data-i18n-aria="picker.title" aria-label="Choose an icon">
   <div class="recherche">
-    <input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off">
-    <button id="fermeIcone">Fermer</button>
+    <input id="chercheIcone" type="search" data-i18n-ph="picker.example" placeholder="Flour, cat, wifi…" data-i18n-aria="picker.search" aria-label="Search for an icon" autocomplete="off">
+    <button id="fermeIcone" data-i18n="action.close">Close</button>
   </div>
   <div id="familles"></div>
   <div id="icones"></div>
@@ -242,36 +246,36 @@
   <h2 id="changerTitre"></h2>
   <p id="changerTexte"></p>
   <div class="fin">
-    <button id="changerNon" class="nu">Annuler</button>
-    <button id="changerOk" class="fort" autofocus>C'est fait, continuer</button>
+    <button id="changerNon" class="nu" data-i18n="action.cancel">Cancel</button>
+    <button id="changerOk" class="fort" autofocus data-i18n="load.done">Done, continue</button>
   </div>
 </dialog>
 
 <dialog id="fiche" aria-labelledby="ficheTitre">
   <h2 id="ficheTitre" tabindex="-1" autofocus></h2>
   <div class="champ">
-    <label class="lib" for="rNom">Nom</label>
+    <label class="lib" for="rNom" data-i18n="roll.name">Name</label>
     <input id="rNom" maxlength="30" autocomplete="off">
   </div>
   <div class="champ">
-    <div class="lib">Taille, en mm</div>
+    <div class="lib" data-i18n="roll.size">Size, in mm</div>
     <div id="rTailles"></div>
     <div class="deux">
-      <label>Largeur du rouleau<input id="rLar" type="number" inputmode="numeric" min="12" max="16"></label>
-      <label>Longueur de l'étiquette<input id="rLon" type="number" inputmode="numeric" min="10" max="120"></label>
+      <label><span data-i18n="roll.width">Roll width</span><input id="rLar" type="number" inputmode="numeric" min="12" max="16"></label>
+      <label><span data-i18n="roll.length">Label length</span><input id="rLon" type="number" inputmode="numeric" min="10" max="120"></label>
     </div>
   </div>
   <div class="champ">
-    <div class="lib">Couleur</div>
+    <div class="lib" data-i18n="roll.color">Color</div>
     <div id="rCouleurs"></div>
-    <label class="ligne">Autre couleur<input id="rCouleur" type="color"></label>
+    <label class="ligne"><span data-i18n="roll.otherColor">Other color</span><input id="rCouleur" type="color"></label>
   </div>
   <p class="note" id="ficheMsg" role="status"></p>
   <div class="fin">
-    <button id="ficheOter" class="rond" aria-label="Supprimer ce rouleau" title="Supprimer"><svg class="ic"><use href="#i-oter"/></svg></button>
+    <button id="ficheOter" class="rond" data-i18n-title="action.delete" title="Delete" data-i18n-aria="roll.deleteThis" aria-label="Delete this roll"><svg class="ic"><use href="#i-oter"/></svg></button>
     <span class="g"></span>
-    <button id="ficheNon" class="nu">Annuler</button>
-    <button id="ficheOk" class="fort">Enregistrer</button>
+    <button id="ficheNon" class="nu" data-i18n="action.cancel">Cancel</button>
+    <button id="ficheOk" class="fort" data-i18n="action.save">Save</button>
   </div>
 </dialog>
 
@@ -280,6 +284,9 @@
 <!-- L'ordre compte : chaque fichier utilise les précédents, main.js démarre la page. -->
 <script src="src/lib/qrcode.js"></script>
 <script src="src/data/icons.js"></script>
+<script src="src/i18n.js"></script>
+<script src="locales/en.js"></script>
+<script src="locales/fr.js"></script>
 <script src="src/data/store.js"></script>
 <script src="src/print/render.js"></script>
 <script src="src/ui/geometry.js"></script>

@@ -4,6 +4,7 @@ $("#annuler").onclick = annuler;
 $("#retablir").onclick = retablir;
 addEventListener("pagehide", valider);
 
+traduirePage();
 noirceur();
 afficherEtat();
 garder();

@@ -223,16 +223,7 @@ function dessinerQR(it, ctx) {
 
 // ---------- Traits et cadres ----------
 
-const TRAITS = {
-  plein: "Plein",
-  tirets: "Tirets",
-  points: "Points",
-  mixte: "Mixte",
-  double: "Double",
-  vague: "Vague",
-  zigzag: "Zigzag",
-  creneaux: "Créneaux",
-};
+const TRAITS = ["plein", "tirets", "points", "mixte", "double", "vague", "zigzag", "creneaux"];
 
 // Pour ces styles, h est la hauteur du motif et ep son épaisseur.
 // Pour les autres, h est directement l'épaisseur.
@@ -343,7 +334,7 @@ const GRILLE_ICONE = 24; // côté des pictogrammes Material Design
 
 function dessinerIcone(it, ctx) {
   const perso = it.src && image(it.src);
-  const trace = ICONES[it.icone]?.[1];
+  const trace = ICONES[it.icone];
   if (perso ? !perso.ok : !trace) return;
 
   ctx.fillStyle = "#000";
@@ -431,7 +422,7 @@ function croixGraduee(largeur, hauteur, cx, cy) {
 
   ctx.textAlign = "right";
   ctx.font = "700 16px Barlow,sans-serif";
-  ctx.fillText("haut", cx - 12, cy - 16);
+  ctx.fillText(t("align.top"), cx - 12, cy - 16);
   binaire(canvas);
   return canvas;
 }

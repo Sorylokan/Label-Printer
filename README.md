@@ -1,6 +1,6 @@
 # Label Printer
 
-A web page to design and print labels on the Fichero Bluetooth label printer sold by Action (a rebranded AiYin D11s), without the official app. The interface is in French.
+A web page to design and print labels on the Fichero Bluetooth label printer sold by Action (a rebranded AiYin D11s), without the official app. The interface is in English and French.
 
 **Open it: https://sorylokan.github.io/Label-Printer/**
 
@@ -11,18 +11,18 @@ No account, no tracking, no location permission. Labels stay in your browser, an
 1. Open the page in Chrome or Edge, on Android or a computer. Firefox, Safari and iPhone browsers don't support Web Bluetooth.
 2. Turn the printer on and close the official app.
 3. Tap the Bluetooth button and pick the printer.
-4. Pick your roll in the "Rouleau" tab, or add it with its size and colour. The first time, set its alignment there too ("Réglages d'impression").
+4. Pick your roll in the "Roll" tab, or add it with its size and colour. The first time, set its alignment there too ("Print settings").
 5. Design the label, then print.
 
 On Android, Chrome's menu can install the page as an app. It still needs a connection to open.
 
-Clearing the browser's data deletes the labels: save them to a file now and then ("Tout sauvegarder").
+Clearing the browser's data deletes the labels: save them to a file now and then ("Back up all").
 
 ## Features
 
 - Text, QR codes, icons, images, frames and lines
 - 14 fonts, and text that grows to fill its box
-- 8 line styles: solid, dashed, dotted, dash-dot, double, wave, zigzag, battlement
+- 8 line styles: solid, dashed, dotted, dash-dot, double, wave, zigzag, square
 - Rotation and mirroring (except QR codes, which stay upright so phones can read them)
 - Layers, locking, undo and redo
 - Rolls: each one keeps its size, colour and alignment, and the page asks you to swap when a label needs another one
@@ -36,14 +36,14 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 
 Plain HTML, CSS and JavaScript, no build step. Serve the folder, e.g. `npx serve .`: Web Bluetooth needs `localhost` or `https`.
 
-- `src/data/`: icons, label storage
+- `locales/`: the texts, one file per language, label storage
 - `src/print/`: rendering to dots, Bluetooth
 - `src/ui/`: the page
 - `src/lib/`: QR code library
 
 The scripts share their variables, so their order in `index.html` matters.
 
-## Credits
+## Add a language
 
 - Printer protocol: [0xMH/fichero-printer](https://github.com/0xMH/fichero-printer) (MIT)
 - QR codes: qrcode-generator by Kazuhiko Arase (MIT)

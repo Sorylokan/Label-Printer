@@ -21,14 +21,6 @@ const COMMANDES = {
   fin: [0x10, 0xff, 0xfe, 0x45],
 };
 
-const ERREURS = {
-  capot: "Le capot de l'imprimante est ouvert.",
-  papier: "Il n'y a plus d'étiquettes.",
-  chaleur: "L'imprimante a trop chauffé. Laisse-la refroidir un peu.",
-  batterie: "La batterie de l'imprimante est trop faible.",
-  liaison: "La connexion avec l'imprimante est perdue.",
-};
-
 const imprimante = {
   appareil: null,
   ecriture: null,
@@ -43,14 +35,14 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const reliee = () => !!(imprimante.appareil?.gatt.connected && imprimante.ecriture);
 
 function afficherEtat(texte) {
-  let defaut = imprimante.appareil ? "Reconnecter" : "Connecter";
-  if (reliee()) defaut = imprimante.batterie == null ? "Prête" : `${imprimante.batterie} %`;
+  let defaut = t(imprimante.appareil ? "top.reconnect" : "top.connect");
+  if (reliee()) {
+    const { batterie } = imprimante;
+    defaut = batterie == null ? t("top.ready") : t("top.battery", { n: batterie });
+  }
   const bouton = $("#etat");
   bouton.classList.toggle("ok", reliee());
-  bouton.setAttribute(
-    "aria-label",
-    reliee() ? "Déconnecter l'imprimante" : "Connecter l'imprimante",
-  );
+  bouton.setAttribute("aria-label", t(reliee() ? "top.disconnectPrinter" : "top.connectPrinter"));
   $("#etatTxt").textContent = texte || defaut;
 }
 
@@ -62,7 +54,7 @@ function recevoir(evenement) {
 
 // Avec une attente, rend les octets reçus en réponse, ou un tableau vide si rien n'arrive.
 async function envoyer(octets, attente = 0) {
-  if (!reliee()) throw Error(ERREURS.liaison);
+  if (!reliee()) throw Error(t("error.connection"));
   if (!attente) {
     await imprimante.ecriture.writeValueWithoutResponse(new Uint8Array(octets));
     return [];
@@ -90,18 +82,14 @@ async function choisirAppareil() {
       optionalServices: [SERVICE],
     });
   } catch (erreur) {
-    if (erreur.name === "NotFoundError") throw Error("Aucune imprimante choisie.");
-    throw Error(
-      "Le Bluetooth n'est pas accessible. Vérifie qu'il est allumé et autorisé pour cette page.",
-    );
+    if (erreur.name === "NotFoundError") throw Error(t("error.noPrinter"));
+    throw Error(t("error.bluetoothOff"));
   }
 }
 
 async function connecter() {
   if (!navigator.bluetooth) {
-    throw Error(
-      "Ce navigateur ne gère pas le Bluetooth. Ouvre la page dans Chrome ou Edge, sur ordinateur ou Android.",
-    );
+    throw Error(t("error.browser"));
   }
   if (!imprimante.appareil) {
     imprimante.appareil = await choisirAppareil();
@@ -112,7 +100,7 @@ async function connecter() {
     });
   }
 
-  afficherEtat("Connexion…");
+  afficherEtat(t("top.connecting"));
   try {
     const serveur = await imprimante.appareil.gatt.connect();
     const service = await serveur.getPrimaryService(SERVICE);
@@ -124,7 +112,7 @@ async function connecter() {
     imprimante.appareil.gatt.disconnect();
     imprimante.appareil = null;
     imprimante.ecriture = null;
-    throw Error("L'imprimante ne répond pas. Rallume-la, ferme l'appli Fichero, puis réessaie.");
+    throw Error(t("error.noAnswer"));
   }
 
   const reponse = await envoyer(COMMANDES.batterie, 2000);
@@ -134,20 +122,20 @@ async function connecter() {
 
 // L'état demandé avant d'imprimer et le compte rendu de fin n'utilisent pas les mêmes bits.
 function verifierEtat(octet) {
-  if (octet & 0x02) throw Error(ERREURS.capot);
-  if (octet & 0x04) throw Error(ERREURS.papier);
-  if (octet & 0x50) throw Error(ERREURS.chaleur);
+  if (octet & 0x02) throw Error(t("error.cover"));
+  if (octet & 0x04) throw Error(t("error.paper"));
+  if (octet & 0x50) throw Error(t("error.heat"));
 }
 
 function verifierFin(reponse) {
-  if (!reliee()) throw Error(ERREURS.liaison);
-  if (!reponse.length) throw Error("L'imprimante n'a pas confirmé la fin de l'impression.");
+  if (!reliee()) throw Error(t("error.connection"));
+  if (!reponse.length) throw Error(t("error.noConfirmation"));
   const [code, details] = reponse;
   if (code !== 0xff || reponse.length < 2) return;
-  if (details & 0x02) throw Error(ERREURS.capot);
-  if (details & 0x04) throw Error(ERREURS.papier);
-  if (details & 0x01) throw Error(ERREURS.chaleur);
-  if (details & 0x08) throw Error(ERREURS.batterie);
+  if (details & 0x02) throw Error(t("error.cover"));
+  if (details & 0x04) throw Error(t("error.paper"));
+  if (details & 0x01) throw Error(t("error.heat"));
+  if (details & 0x08) throw Error(t("error.battery"));
 }
 
 async function imprimerUne(canvas, decalage) {
@@ -189,17 +177,17 @@ async function lancer(travaux, dire, faites = 0, total = travaux.length) {
     await pause(100);
 
     for (const travail of travaux) {
-      if (imprimante.stop) throw Error("Impression arrêtée.");
-      dire(total > 1 ? `Impression ${faites + 1} sur ${total}…` : "Impression…", true);
+      if (imprimante.stop) throw Error(t("print.stopped"));
+      dire(total > 1 ? t("print.several", { n: faites + 1, total }) : t("print.single"), true);
       await imprimerUne(await travail.rendu(), travail.decalage);
       faites++;
       travail.fini?.();
     }
-    dire(total > 1 ? `${faites} étiquettes imprimées.` : "Étiquette imprimée.");
+    dire(total > 1 ? t("print.doneMany", { n: faites }) : t("print.doneOne"));
     return true;
   } catch (erreur) {
-    const avancement = total > 1 ? ` ${faites} sur ${total} imprimée${faites > 1 ? "s" : ""}.` : "";
-    dire((erreur.message || "L'impression a échoué.") + avancement);
+    const avancement = total > 1 ? ` ${tn("print.progress", faites, { total })}` : "";
+    dire((erreur.message || t("error.unknown")) + avancement);
     return false;
   } finally {
     imprimante.occupe = false;
@@ -215,18 +203,20 @@ function direAvis(texte, enCours) {
   }
   const arreter = () => {
     imprimante.stop = true;
-    avis("Arrêt après cette étiquette…");
+    avis(t("print.stopping"));
   };
-  avis(texte, "Arrêter", arreter, true);
+  avis(texte, t("print.stop"), arreter, true);
 }
 
 // L'imprimante ne sait pas dire quel rouleau elle contient : on demande de le changer
 // quand ce n'est pas le dernier confirmé. Rend false si la personne annule.
-function rouleauPret(rouleau, precision = "Cette étiquette est prévue pour lui.") {
+function rouleauPret(rouleau, precision = t("load.forLabel")) {
   if (rouleau.id === reglages.enPlace) return Promise.resolve(true);
   const fenetre = $("#changer");
-  $("#changerTitre").textContent =
-    `Mets le rouleau ${rouleau.nom.toLowerCase()} ${dimensions(rouleau)}`;
+  $("#changerTitre").textContent = t("load.title", {
+    name: nomRouleau(rouleau).toLowerCase(),
+    size: dimensions(rouleau),
+  });
   $("#changerPastille").style.background = rouleau.couleur;
   $("#changerTexte").textContent = precision;
   fenetre.returnValue = "";

@@ -65,11 +65,12 @@ const sansAccents = (texte) =>
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/œ/g, "oe");
+    .replace(/œ/g, "oe")
+    .replaceAll(",", "");
 
-function boutonFamille([nom], rang, recherche) {
+function boutonFamille([cle], rang, recherche) {
   const bouton = document.createElement("button");
-  bouton.textContent = nom;
+  bouton.textContent = t(`family.${cle}`);
   bouton.setAttribute("aria-pressed", !recherche && rang === famille);
   bouton.onclick = () => {
     famille = rang;
@@ -83,9 +84,9 @@ function boutonFamille([nom], rang, recherche) {
 }
 
 function boutonIcone(nom) {
-  const [mots, trace] = ICONES[nom];
+  const mots = t(`icon.${nom}`);
   return `<button data-ico="${nom}" title="${mots}" aria-label="${mots}">
-    <svg viewBox="0 0 24 24"><path d="${trace}"/></svg>
+    <svg viewBox="0 0 24 24"><path d="${ICONES[nom]}"/></svg>
   </button>`;
 }
 
@@ -93,15 +94,14 @@ function grilleIcones() {
   const recherche = sansAccents($("#chercheIcone").value.trim());
   const noms = recherche
     ? Object.keys(ICONES).filter((nom) =>
-        sansAccents(`${ICONES[nom][0]} ${nom}`).includes(recherche),
+        sansAccents(`${t(`icon.${nom}`)} ${nom}`).includes(recherche),
       )
     : FAMILLES[famille][1];
   $("#familles").replaceChildren(
     ...FAMILLES.map((entree, rang) => boutonFamille(entree, rang, recherche)),
   );
   $("#icones").innerHTML =
-    noms.map(boutonIcone).join("") ||
-    `<p class="note">Aucune icône pour ce mot. Essaie un mot plus général, ou ajoute la tienne (SVG, PNG, JPG) avec « Image ».</p>`;
+    noms.map(boutonIcone).join("") || `<p class="note">${t("picker.none")}</p>`;
 }
 
 function choisirIcone(suite) {
