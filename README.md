@@ -25,7 +25,7 @@ An update of the official app broke all my saved labels and made the prints wors
 2. Turn the printer on. You don't need the official app, but if it's still installed, make sure it's closed, not just in the background: the printer can only be connected to one app at a time.
 3. Tap the Bluetooth button and pick the printer.
 4. Pick your roll in the "Roll" tab, or add it with its size and color. The first time, set its alignment there too ("Print settings").
-   **Don't aim for edge-to-edge printing.** You can print right up to the right end of the label, but the left end, which comes out first, always keeps a blank strip of about 1 mm: the printer starts a little late and can't pull the paper back. No setting will remove it. On labels wider than 12 mm, the top and bottom keep a blank strip too, because the print head is 12 mm wide.
+   **Don't aim for edge-to-edge printing.** You can print right up to the right end of the label, but the left end, which comes out first, always keeps a blank strip of 1 to 2 mm: the printer starts a little late and can't pull the paper back. No setting in the page removes it, but [there is a trick](#edge-to-edge-printing) for developers. On labels wider than 12 mm, the top and bottom keep a blank strip too, because the print head is 12 mm wide.
 5. Design the label, then print.
 
 On Android, Chrome's menu can install the page as an app. It still needs a connection to open.
@@ -53,6 +53,20 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 - Alignment correction with a test cross
 - Dark theme, with a light option
 - The preview shows the dots sent to the printer
+
+## Edge-to-edge printing
+
+The page doesn't do this, but the printer can, along the length of the label. We tested it on a real D11s with 14 × 30 mm labels:
+
+- After each label, the page sends `1D 0C` (next label). The printer then stops 1 to 2 mm past the left edge of the next one, which is where the blank strip comes from.
+- Between two labels, send `1B 4A n` (feed `n` dots, 8 dots per mm) instead, so the paper stops right at the edge:
+  - after the first label: `n = (pitch - blank) × 8 - rows`
+  - after the next ones: `n = pitch × 8 - rows`
+
+  `pitch` is the distance in mm from one left edge to the next, `blank` is the strip on a normal print, and `rows` is the length of the image in dots. Here: 38 mm, 2 mm and 240 rows, so 48, then 64.
+- End with `1D 0C`, so the printer lines up on the gap again.
+
+Limits: the first label keeps its blank strip, since nothing was printed before it to place it. We only tried 3 labels in a row, so a longer run may drift. The last half millimeter before `1D 0C` was missing each time.
 
 ## Run locally
 
