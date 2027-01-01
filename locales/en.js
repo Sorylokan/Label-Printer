@@ -220,6 +220,14 @@ LOCALES.en = {
   "labels.credit":
     'Printer protocol documented by <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.',
 
+  // Explications sur la vie privée
+  "privacy.title": "Location and internet",
+  "privacy.location":
+    "Your phone may ask for location or for access to nearby devices. That's Android's rule for finding a printer over Bluetooth: this page never asks for your position and never reads it.",
+  "privacy.data": "Nothing you create is sent anywhere: no account, no ads, no tracking.",
+  "privacy.internet":
+    "The internet is used to open the page and load the fonts, nothing else. The sites that host them, GitHub and jsDelivr, see a visit, never your labels.",
+
   // File d'impression. {icon} est le dessin du bouton
   "queue.title": "Queue",
   "queue.empty":

@@ -4,7 +4,7 @@ A web page to design and print labels on the Fichero Bluetooth label printer sol
 
 **Open it: https://sorylokan.github.io/Label-Printer/**
 
-No account, no tracking, no location permission. Labels stay in your browser, and you can save them to a file.
+No account, no ads, no tracking. Labels stay in your browser, and you can save them to a file.
 
 ## Use
 
@@ -17,6 +17,12 @@ No account, no tracking, no location permission. Labels stay in your browser, an
 On Android, Chrome's menu can install the page as an app. It still needs a connection to open.
 
 Clearing the browser's data deletes the labels: save them to a file now and then ("Back up all").
+
+## Location and internet
+
+- **Location**: the page never asks for your position and never reads it. Android 11 and older require the location permission to search for any Bluetooth device, so Chrome may ask for it. Android 12 and newer ask for "Nearby devices" instead.
+- **Internet**: it's a web page, so it needs a connection to open and to load its fonts (from jsDelivr). The icons are already in the page. Once it's open, you can keep designing and printing offline.
+- GitHub and jsDelivr see a visit, as with any website, but never your labels.
 
 ## Features
 

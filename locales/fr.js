@@ -19,7 +19,7 @@ LOCALES.fr = {
   "top.reconnect": "Reconnecter",
   "top.connecting": "Connexion…",
   "top.ready": "Prête",
-  "top.battery": "{n} %",
+  "top.battery": "{n} %",
   "top.connectPrinter": "Connecter l'imprimante",
   "top.disconnectPrinter": "Déconnecter l'imprimante",
   "top.queue": "Ajouter à la file",
@@ -35,7 +35,7 @@ LOCALES.fr = {
   "top.number": "Numéro affiché",
   "top.previousNumber": "Numéro précédent",
   "top.nextNumber": "Numéro suivant",
-  "top.hatched": "Hachures : non imprimé",
+  "top.hatched": "Hachures : non imprimé",
 
   // Onglets, en bas sur téléphone : rester court
   "tab.tools": "Outils",
@@ -54,7 +54,7 @@ LOCALES.fr = {
   // Liste des éléments
   "layers.empty": "L'étiquette est vide. Commence par « Ajouter ».",
   "layers.emptyText": "Texte vide",
-  "layers.qr": "QR : {text}",
+  "layers.qr": "QR : {text}",
   "layers.myIcon": "Mon icône",
   "layers.line": "Trait, {style}",
   "layers.front": "Passer devant",
@@ -66,7 +66,7 @@ LOCALES.fr = {
     "Touche un élément sur l'étiquette pour le modifier. Glisse-le pour le déplacer, tire son coin pour l'agrandir.",
   "edit.position": "Position",
   "edit.qrUpright":
-    "Un QR code reste droit : penché ou en miroir, beaucoup de téléphones ne le lisent plus.",
+    "Un QR code reste droit : penché ou en miroir, beaucoup de téléphones ne le lisent plus.",
   "edit.center": "Centrer",
   "edit.fill": "Remplir",
   "edit.straighten": "Redresser",
@@ -92,8 +92,8 @@ LOCALES.fr = {
 
   // QR code
   "qr.content": "Contenu du QR code",
-  "qr.tooBig": "Trop de contenu pour cette taille : agrandis le QR code ou raccourcis le texte.",
-  "qr.fine": "Motif très fin : teste-le avec ton téléphone avant d'en imprimer plusieurs.",
+  "qr.tooBig": "Trop de contenu pour cette taille : agrandis le QR code ou raccourcis le texte.",
+  "qr.fine": "Motif très fin : teste-le avec ton téléphone avant d'en imprimer plusieurs.",
   "qr.good": "Assez gros pour être lu facilement.",
   "qr.impossible": "Trop de contenu pour un QR code.",
 
@@ -186,8 +186,8 @@ LOCALES.fr = {
   "align.right": "{n} mm vers la droite",
   "align.up": "{n} mm vers le haut",
   "align.down": "{n} mm vers le bas",
-  "align.zeroX": "Longueur : 0 mm",
-  "align.zeroY": "Hauteur : 0 mm",
+  "align.zeroX": "Longueur : 0 mm",
+  "align.zeroY": "Hauteur : 0 mm",
   "align.summary": "Sur ce rouleau, l'impression est poussée de {shift}.",
   "align.summaryBoth": "Sur ce rouleau, l'impression est poussée de {x} et {y}.",
   "align.none": "Aucune correction sur ce rouleau.",
@@ -195,7 +195,7 @@ LOCALES.fr = {
     "L'écran montre ton décalage, pas le résultat. C'est sur l'étiquette que la croix doit être au milieu, avec {n} à chaque bout.",
   "align.test": "Imprimer un test",
   "align.check":
-    "Croix au milieu de l'étiquette ? Enregistre. Sinon, pousse encore un peu et réimprime. Un bord blanc est normal : l'imprimante ne peut pas aller jusque-là.",
+    "Croix au milieu de l'étiquette ? Enregistre. Sinon, pousse encore un peu et réimprime. Un bord blanc est normal : l'imprimante ne peut pas aller jusque-là.",
   "align.reset": "À zéro",
   "align.resetFull": "Remettre la correction à zéro",
 
@@ -215,7 +215,7 @@ LOCALES.fr = {
   "labels.imported.other": "{n} étiquettes ajoutées.",
   "labels.badFile": "Ce fichier n'est pas une sauvegarde d'étiquettes.",
   "labels.storageFull":
-    "Le stockage du navigateur est plein : sauvegarde tes étiquettes puis supprimes-en.",
+    "Le stockage du navigateur est plein : sauvegarde tes étiquettes puis supprimes-en.",
   "labels.language": "Langue",
   "labels.lightTheme": "Thème clair",
   "labels.where":
@@ -223,11 +223,19 @@ LOCALES.fr = {
   "labels.credit":
     'Protocole de l\'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.',
 
+  // Explications sur la vie privée
+  "privacy.title": "Localisation et internet",
+  "privacy.location":
+    "Ton téléphone peut demander la localisation ou l'accès aux appareils à proximité. C'est la règle d'Android pour chercher une imprimante en Bluetooth : cette page ne demande et ne lit jamais ta position.",
+  "privacy.data": "Rien de ce que tu crées n'est envoyé : pas de compte, pas de pub, pas de suivi.",
+  "privacy.internet":
+    "Internet sert à ouvrir la page et à charger les polices, rien d'autre. Les sites qui les hébergent, GitHub et jsDelivr, voient une visite, jamais tes étiquettes.",
+
   // File d'impression. {icon} est le dessin du bouton
   "queue.title": "File",
   "queue.empty":
     "La file est vide. Ajoute des étiquettes avec le bouton {icon} en haut, puis imprime-les d'un coup.",
-  "queue.rolls": "{n} rouleaux : pause à chaque changement.",
+  "queue.rolls": "{n} rouleaux : pause à chaque changement.",
   "queue.printOne": "Imprimer l'étiquette",
   "queue.printAll": "Imprimer les {n} étiquettes",
   "queue.resume": "Reprendre, {n} à imprimer",
@@ -240,7 +248,7 @@ LOCALES.fr = {
   "queue.seriesAlready": "Cette série est déjà dans la file.",
   "queue.cleared": "File vidée.",
   "queue.finished": "File terminée.",
-  "queue.finishedMany": "File terminée : {n} étiquettes.",
+  "queue.finishedMany": "File terminée : {n} étiquettes.",
   "queue.restore": "Remettre la file",
 
   // Impression en cours
