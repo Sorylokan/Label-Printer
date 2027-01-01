@@ -46,6 +46,7 @@ LOCALES.fr = {
   // Sortes d'éléments
   "type.texte": "Texte",
   "type.qr": "QR code",
+  "type.barres": "Code-barres",
   "type.image": "Image",
   "type.icone": "Icône",
   "type.cadre": "Cadre",
@@ -55,6 +56,7 @@ LOCALES.fr = {
   "layers.empty": "L'étiquette est vide. Commence par « Ajouter ».",
   "layers.emptyText": "Texte vide",
   "layers.qr": "QR : {text}",
+  "layers.barcode": "Code-barres : {text}",
   "layers.myIcon": "Mon icône",
   "layers.line": "Trait, {style}",
   "layers.front": "Passer devant",
@@ -65,8 +67,8 @@ LOCALES.fr = {
   "edit.nothing":
     "Touche un élément sur l'étiquette pour le modifier. Glisse-le pour le déplacer, tire son coin pour l'agrandir.",
   "edit.position": "Position",
-  "edit.qrUpright":
-    "Un QR code reste droit : penché ou en miroir, beaucoup de téléphones ne le lisent plus.",
+  "edit.codeUpright":
+    "Un code reste droit : penché ou en miroir, beaucoup de téléphones ne le lisent plus.",
   "edit.center": "Centrer",
   "edit.fill": "Remplir",
   "edit.straighten": "Redresser",
@@ -89,6 +91,15 @@ LOCALES.fr = {
   "edit.thickness": "Épaisseur",
   "edit.rounding": "Arrondi",
   "edit.height": "Hauteur",
+
+  // Code-barres
+  "barcode.content": "Contenu du code-barres",
+  "barcode.tooBig":
+    "Trop de contenu pour cette largeur : élargis le code-barres ou raccourcis le texte.",
+  "barcode.fine":
+    "Barres très fines, difficiles à lire : élargis le code-barres ou raccourcis le texte. Les chiffres prennent moins de place que les lettres.",
+  "barcode.good": "Assez large pour être lu. Garde un peu de blanc à gauche et à droite.",
+  "barcode.impossible": "Écris des lettres sans accent, des chiffres ou des signes simples.",
 
   // QR code
   "qr.content": "Contenu du QR code",

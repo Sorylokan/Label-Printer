@@ -102,7 +102,7 @@ function blocElement(it) {
   boite.style.transform = `rotate(${it.rot || 0}deg)`;
   if (choisi && !it.verrou) {
     boite.append(bloc("poignee"));
-    if (it.type !== "qr") {
+    if (!resteDroit(it)) {
       const rotation = bloc("tourne");
       rotation.innerHTML = picto("tourner");
       boite.append(rotation);
@@ -387,7 +387,7 @@ function ajouter(proprietes) {
   selection = it.id;
   vue = "contenu";
   change();
-  if (it.type === "texte" || it.type === "qr") $("#pTexte")?.select();
+  $("#pTexte")?.select();
 }
 
 // Une étiquette commence avec un grand texte seul : il se pousse pour le nouvel élément.
@@ -404,6 +404,9 @@ function faireDeLaPlace(it) {
     it.y = Math.round((HAUTEUR_TETE - it.h) / 2);
     seul.x = it.w + 12;
     seul.w = longueur - it.w - 20;
+  } else if (it.type === "barres") {
+    Object.assign(seul, { y: 4, h: 30 });
+    Object.assign(it, { y: 40, h: 52 });
   } else if (it.type === "texte") {
     Object.assign(seul, { y: 4, h: 52 });
     Object.assign(it, { x: seul.x, y: 62, w: seul.w, h: 30 });
@@ -429,6 +432,8 @@ const AJOUTS = {
     const x = Math.round((longueur - cote) / 2);
     ajouter({ type: "qr", texte: "https://", x, y: 4, w: cote, h: cote });
   },
+  barres: (longueur) =>
+    ajouter({ type: "barres", texte: "12345678", x: 8, y: 18, w: longueur - 16, h: 60 }),
   cadre: (longueur) =>
     ajouter({
       type: "cadre",

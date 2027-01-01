@@ -13,6 +13,9 @@ function cosSin(it) {
   return [Math.cos(radians), Math.sin(radians)];
 }
 
+// Penchés, ces codes ne se lisent plus.
+const resteDroit = (it) => it.type === "qr" || it.type === "barres";
+
 const estSurLeCote = (it) => Math.abs(cosSin(it)[1]) > 0.71; // au-delà de 45°
 
 // Moitié de la place occupée une fois l'élément tourné.

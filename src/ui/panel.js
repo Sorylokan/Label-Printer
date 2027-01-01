@@ -1,7 +1,7 @@
 "use strict";
 // Onglets, liste des éléments et réglages de l'élément choisi.
 
-const TYPES = ["texte", "qr", "image", "icone", "cadre", "trait"];
+const TYPES = ["texte", "qr", "barres", "image", "icone", "cadre", "trait"];
 
 let vue = "contenu"; // ou "position"
 let dernierPanneau = null; // élément affiché au passage précédent
@@ -36,6 +36,7 @@ for (const bouton of $$("[data-pas]")) {
 function nomDe(it) {
   if (it.type === "texte") return it.texte.replace(/\s+/g, " ").trim() || t("layers.emptyText");
   if (it.type === "qr") return t("layers.qr", { text: it.texte });
+  if (it.type === "barres") return t("layers.barcode", { text: it.texte });
   if (it.type === "icone") {
     if (it.src) return it.nom || t("layers.myIcon");
     return ICONES[it.icone] ? t(`icon.${it.icone}`).split(",")[0] : t("type.icone");
@@ -179,9 +180,9 @@ function brancherChamp(selecteur, evenement, appliquer) {
 // ---------- Vue « Position » ----------
 
 function htmlPosition(it) {
-  if (it.type === "qr") {
+  if (resteDroit(it)) {
     return `
-      <p class="note intro">${t("edit.qrUpright")}</p>
+      <p class="note intro">${t("edit.codeUpright")}</p>
       <div class="gestes par2">
         <button id="pMil">${picto("milieu")}${t("edit.center")}</button>
         <button id="pPlein">${picto("plein")}${t("edit.fill")}</button>
@@ -225,7 +226,7 @@ function brancherPosition(it, zone) {
     remplir(it);
     change(false);
   };
-  if (it.type === "qr") return;
+  if (resteDroit(it)) return;
 
   const fixerAngle = (degres) => {
     tourner(it, degres);
@@ -270,8 +271,9 @@ function htmlContenu(it) {
     case "texte":
       return htmlTexte(it) + htmlNumerotation();
     case "qr":
-      return `<textarea id="pTexte" aria-label="${t("qr.content")}"></textarea>
-        <p class="note" id="pQR"></p>${htmlNumerotation()}`;
+    case "barres":
+      return `<textarea id="pTexte" aria-label="${t(it.type === "qr" ? "qr.content" : "barcode.content")}"></textarea>
+        <p class="note" id="pCode"></p>${htmlNumerotation()}`;
     case "image":
       return (
         htmlBascule("pPhoto", t("edit.dither"), it.photo) +
@@ -343,11 +345,11 @@ function htmlTrait(it) {
 function brancherContenu(it, zone) {
   if ($("#pTexte")) {
     $("#pTexte").value = it.texte;
-    noteQR(it);
+    noteCode(it);
   }
   brancherChamp("#pTexte", "oninput", (champ) => {
     it.texte = champ.value;
-    noteQR(it);
+    noteCode(it);
   });
   brancherPolicesEtAlignement(it, zone);
   brancherChamp("#pTaille", "oninput", (champ) => {
@@ -457,19 +459,20 @@ function echantillonTrait(style) {
   return canvas;
 }
 
-function noteQR(it) {
-  const note = $("#pQR");
+// Dit si le code sera lisible, pour le premier numéro dans le cas d'une série.
+function noteCode(element) {
+  const note = $("#pCode");
   if (!note) return;
+  const it = numeroter(element, doc, valeurs(doc)[0]);
+  const estQR = it.type === "qr";
+  const coteLisible = estQR ? 3 : 2;
+  let etat = "good";
   try {
-    const { cote } = calculerQR(it);
-    if (cote < 1) {
-      note.textContent = t("qr.tooBig");
-    } else if (cote < 3) {
-      note.textContent = t("qr.fine");
-    } else {
-      note.textContent = t("qr.good");
-    }
+    const { cote } = estQR ? calculerQR(it) : calculerBarres(it);
+    if (cote < 1) etat = "tooBig";
+    else if (cote < coteLisible) etat = "fine";
   } catch {
-    note.textContent = t("qr.impossible");
+    etat = "impossible";
   }
+  note.textContent = t(`${estQR ? "qr" : "barcode"}.${etat}`);
 }

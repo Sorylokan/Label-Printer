@@ -41,14 +41,14 @@ Clearing the browser's data deletes the labels: save them to a file now and then
 
 ## Features
 
-- Text, QR codes, icons, images, frames and lines
+- Text, QR codes, barcodes (Code 128), icons, images, frames and lines
 - 216 built-in icons, and any icon from [Iconify](https://icon-sets.iconify.design/): paste its name in the "Custom" tab. Two-tone icons print their light part as a dot pattern
 - 14 fonts, and text that grows to fill its box
 - 8 line styles: solid, dashed, dotted, dash-dot, double, wave, zigzag, square
-- Rotation and mirroring (except QR codes, which stay upright so phones can read them)
+- Rotation and mirroring (except QR codes and barcodes, which stay upright so phones can read them)
 - Layers, locking, undo and redo
 - Rolls: each one keeps its size, color and alignment, and the page asks you to swap when a label needs another one
-- Numbered series: put `#` in a text or QR code, set start, end, step and digits
+- Numbered series: put `#` in a text, QR code or barcode, set start, end, step and digits
 - Print queue: different labels, copies and series in one go, grouped by roll; if the printer stops, it resumes where it left off
 - Alignment correction with a test cross
 - Dark theme, with a light option

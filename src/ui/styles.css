@@ -654,6 +654,12 @@ header #nom:focus {
   padding: 8px;
 }
 
+.tuiles [data-ajout="texte"] {
+  grid-column: 1/-1;
+  flex-direction: row;
+  min-height: 56px;
+}
+
 .tuiles .ic {
   width: 26px;
   height: 26px;

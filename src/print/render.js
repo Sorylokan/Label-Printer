@@ -449,6 +449,7 @@ function rendre(d, numero = valeurs(d)[0]) {
 
     if (it.type === "texte") dessinerTexte(it, ctxCalque);
     else if (it.type === "qr") dessinerQR(it, ctxCalque);
+    else if (it.type === "barres") dessinerBarres(it, ctxCalque);
     else if (it.type === "icone") dessinerIcone(it, ctxCalque);
     else if (it.type === "image") dessinerImage(it, calque, ctxCalque);
     else if (it.type === "trait") dessinerTrait(it, ctxCalque);

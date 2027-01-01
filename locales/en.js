@@ -46,6 +46,7 @@ LOCALES.en = {
   // Sortes d'éléments
   "type.texte": "Text",
   "type.qr": "QR code",
+  "type.barres": "Barcode",
   "type.image": "Image",
   "type.icone": "Icon",
   "type.cadre": "Frame",
@@ -55,6 +56,7 @@ LOCALES.en = {
   "layers.empty": "The label is empty. Start with “Add”.",
   "layers.emptyText": "Empty text",
   "layers.qr": "QR: {text}",
+  "layers.barcode": "Barcode: {text}",
   "layers.myIcon": "My icon",
   "layers.line": "Line, {style}",
   "layers.front": "Bring forward",
@@ -65,7 +67,7 @@ LOCALES.en = {
   "edit.nothing":
     "Tap an element on the label to edit it. Drag it to move it, pull its corner to resize it.",
   "edit.position": "Position",
-  "edit.qrUpright": "A QR code stays upright: tilted or mirrored, many phones can't read it.",
+  "edit.codeUpright": "A code stays upright: tilted or mirrored, many phones can't read it.",
   "edit.center": "Center",
   "edit.fill": "Fill",
   "edit.straighten": "Straighten",
@@ -88,6 +90,14 @@ LOCALES.en = {
   "edit.thickness": "Thickness",
   "edit.rounding": "Rounded corners",
   "edit.height": "Height",
+
+  // Code-barres
+  "barcode.content": "Barcode content",
+  "barcode.tooBig": "Too much content for this width: make the barcode wider or the text shorter.",
+  "barcode.fine":
+    "Very thin bars, hard to scan: make the barcode wider or the text shorter. Digits take less room than letters.",
+  "barcode.good": "Wide enough to scan. Keep some blank space on the left and right.",
+  "barcode.impossible": "Use letters without accents, digits or simple symbols.",
 
   // QR code
   "qr.content": "QR code content",
