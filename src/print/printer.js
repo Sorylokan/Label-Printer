@@ -1,82 +1,288 @@
 "use strict";
-/* ================= Imprimante (Bluetooth) ================= */
-const U=n=>`0000${n}-0000-1000-8000-00805f9b34fb`,pause=ms=>new Promise(r=>setTimeout(r,ms));
-const imp={dev:null,ecr:null,buf:[],reveil:null,occupe:false};
-const relie=()=>!!(imp.dev?.gatt.connected&&imp.ecr);
-function etat(t){const e=$("#etat");e.classList.toggle("ok",relie());$("#etatTxt").textContent=t||(relie()?(imp.bat!=null?`${imp.bat} %`:"Prête"):imp.dev?"Reconnecter":"Connecter");e.setAttribute("aria-label",relie()?"Déconnecter l'imprimante":"Connecter l'imprimante")}
-function recu(e){const v=e.target.value;imp.buf.push(...new Uint8Array(v.buffer,v.byteOffset,v.byteLength));imp.reveil?.()}
-async function envoyer(o,attente=0){
-  if(!relie())throw Error("La connexion avec l'imprimante est perdue.");
-  if(attente)imp.buf=[];
-  const rep=attente&&new Promise(r=>{const t=setTimeout(r,attente);imp.reveil=()=>{clearTimeout(t);r()}});
-  await imp.ecr.writeValueWithoutResponse(new Uint8Array(o));
-  if(attente){await rep;imp.reveil=null;await pause(50)}
-  return imp.buf;
-}
-async function connecter(){
-  if(!navigator.bluetooth)throw Error("Ce navigateur ne gère pas le Bluetooth. Ouvre la page dans Chrome ou Edge, sur ordinateur ou Android.");
-  if(!imp.dev){
-    try{imp.dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:"FICHERO"},{namePrefix:"D11s"}],optionalServices:[U("18f0")]})}
-    catch(e){if(e.name==="NotFoundError")throw Error("Aucune imprimante choisie.");throw Error("Le Bluetooth n'est pas accessible. Vérifie qu'il est allumé et autorisé pour cette page.")}
-    imp.dev.addEventListener("gattserverdisconnected",()=>{imp.ecr=null;imp.reveil?.();etat()});
-  }
-  etat("Connexion…");
-  try{
-    const s=await(await imp.dev.gatt.connect()).getPrimaryService(U("18f0"));
-    const n=await s.getCharacteristic(U("2af0"));await n.startNotifications();n.addEventListener("characteristicvaluechanged",recu);
-    imp.ecr=await s.getCharacteristic(U("2af1"));
-  }catch{imp.dev.gatt.disconnect();imp.dev=null;imp.ecr=null;throw Error("L'imprimante ne répond pas. Rallume-la, ferme l'appli Fichero, puis réessaie.")}
-  const b=await envoyer([16,255,80,241],2000);imp.bat=b.length>=2?b[b.length-1]:null;etat();
-}
-function verifier(b){
-  if(b&2)throw Error("Le capot de l'imprimante est ouvert.");
-  if(b&4)throw Error("Il n'y a plus d'étiquettes.");
-  if(b&0x50)throw Error("L'imprimante a trop chauffé. Laisse-la refroidir un peu.");
-}
-/* travaux : [{rendu, d, fini}] ; rendu donne la toile, d la correction d'alignement, fini est appelé quand l'étiquette est sortie.
-   Rend true si tout est sorti. faites et total servent au message quand l'impression se fait en plusieurs fois. */
-async function lancer(travaux,dire,faites=0,total=travaux.length){
-  if(imp.occupe)return false;imp.occupe=true;imp.stop=false;document.body.classList.add("imprime");
-  const ou=()=>total>1?` ${faites} sur ${total} imprimée${faites>1?"s":""}.`:"";
-  try{
-    if(!relie())await connecter();
-    const s=await envoyer([16,255,64],2000);if(s.length)verifier(s[s.length-1]);
-    await envoyer([16,255,16,0,reglages.densite],2000);await pause(100);
-    for(const t of travaux){
-      if(imp.stop)throw Error("Impression arrêtée.");
-      dire(total>1?`Impression ${faites+1} sur ${total}…`:"Impression…",true);
-      const c=await t.rendu(),o=trame(c,t.d.x,t.d.y),n=c.width,img=new Uint8Array(8+o.length);img.set([29,118,48,0,12,0,n&255,n>>8]);img.set(o,8);
-      await envoyer([16,255,132,0],2000);await pause(50);      // papier à étiquettes séparées
-      await envoyer(new Array(12).fill(0));await pause(50);     // réveil
-      await envoyer([16,255,254,1]);await pause(50);            // début
-      for(let k=0;k<img.length;k+=200){await envoyer(img.slice(k,k+200));await pause(20)}
-      await pause(500);await envoyer([29,12]);await pause(300); // avance à l'étiquette suivante
-      const r=await envoyer([16,255,254,69],60000);             // fin
-      if(!relie())throw Error("La connexion avec l'imprimante est perdue.");
-      if(!r.length)throw Error("L'imprimante n'a pas confirmé la fin de l'impression.");
-      if(r[0]===255&&r.length>1){const e=r[1];verifier((e&1?0x40:0)|(e&2?2:0)|(e&4?4:0));if(e&8)throw Error("La batterie de l'imprimante est trop faible.")}
-      faites++;t.fini?.();
-    }
-    dire(total>1?`${faites} étiquettes imprimées.`:"Étiquette imprimée.");return true;
-  }catch(e){dire((e.message||"L'impression a échoué.")+ou());return false}
-  finally{imp.occupe=false;document.body.classList.remove("imprime");etat()}
-}
-const direAvis=(t,encours)=>encours?avis(t,"Arrêter",()=>{imp.stop=true;avis("Arrêt après cette étiquette…")},true):avis(t);
+// Liaison Bluetooth avec l'imprimante (AiYin D11s, vendue sous le nom Fichero).
+// Protocole documenté par 0xMH : https://github.com/0xMH/fichero-printer
+// Les pauses et l'ordre des commandes viennent de là : ne rien changer sans essai réel.
 
-/* L'imprimante ne dit pas quel rouleau elle contient : on le demande quand il faut en changer. */
-function rouleauPret(r,suite=""){
-  if(r.id===reglages.enPlace)return Promise.resolve(true);
-  const f=$("#changer");$("#changerTitre").textContent=`Mets le rouleau ${r.nom.toLowerCase()} ${mm(r)}`;
-  $("#changerPastille").style.background=r.couleur;$("#changerTexte").textContent=suite||"Cette étiquette est prévue pour lui.";
-  f.returnValue="";f.showModal();
-  return new Promise(ok=>f.addEventListener("close",()=>{const oui=f.returnValue==="ok";if(oui){reglages.enPlace=r.id;garderReglages();rouleaux()}ok(oui)},{once:true}));
-}
-$("#changerOk").onclick=()=>$("#changer").close("ok");
-$("#changerNon").onclick=()=>$("#changer").close();
+const uuid = (court) => `0000${court}-0000-1000-8000-00805f9b34fb`;
+const SERVICE = uuid("18f0");
+const NOTIFICATIONS = uuid("2af0");
+const ECRITURE = uuid("2af1");
+const TAILLE_BLOC = 200;
 
-$("#etat").onclick=async()=>{if(imp.occupe)return;try{if(relie()){imp.dev.gatt.disconnect();imp.dev=null;etat()}else await connecter()}catch(e){avis(e.message);etat()}};
-$("#imprimer").onclick=async()=>{
-  valider();if(imp.occupe)return;const d=doc,r=rouleauDe(d),v=estSerie(d)?valeurs(d):Array(copies()).fill(null);
-  if(!await rouleauPret(r))return;
-  lancer(v.map(n=>({d:r.cal,rendu:async()=>{await chargees(d);return rendre(d,n)}})),direAvis);
+const COMMANDES = {
+  batterie: [0x10, 0xff, 0x50, 0xf1],
+  etat: [0x10, 0xff, 0x40],
+  noirceur: (niveau) => [0x10, 0xff, 0x10, 0x00, niveau],
+  papierEtiquettes: [0x10, 0xff, 0x84, 0x00],
+  reveil: new Array(12).fill(0),
+  debut: [0x10, 0xff, 0xfe, 0x01],
+  image: (lignes) => [0x1d, 0x76, 0x30, 0, OCTETS_PAR_LIGNE, 0, lignes & 255, lignes >> 8],
+  etiquetteSuivante: [0x1d, 0x0c],
+  fin: [0x10, 0xff, 0xfe, 0x45],
 };
+
+const ERREURS = {
+  capot: "Le capot de l'imprimante est ouvert.",
+  papier: "Il n'y a plus d'étiquettes.",
+  chaleur: "L'imprimante a trop chauffé. Laisse-la refroidir un peu.",
+  batterie: "La batterie de l'imprimante est trop faible.",
+  liaison: "La connexion avec l'imprimante est perdue.",
+};
+
+const imprimante = {
+  appareil: null,
+  ecriture: null,
+  batterie: null,
+  reponse: [],
+  reveiller: null,
+  occupe: false,
+  stop: false,
+};
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const reliee = () => !!(imprimante.appareil?.gatt.connected && imprimante.ecriture);
+
+function afficherEtat(texte) {
+  let defaut = imprimante.appareil ? "Reconnecter" : "Connecter";
+  if (reliee()) defaut = imprimante.batterie == null ? "Prête" : `${imprimante.batterie} %`;
+  const bouton = $("#etat");
+  bouton.classList.toggle("ok", reliee());
+  bouton.setAttribute(
+    "aria-label",
+    reliee() ? "Déconnecter l'imprimante" : "Connecter l'imprimante",
+  );
+  $("#etatTxt").textContent = texte || defaut;
+}
+
+function recevoir(evenement) {
+  const { buffer, byteOffset, byteLength } = evenement.target.value;
+  imprimante.reponse.push(...new Uint8Array(buffer, byteOffset, byteLength));
+  imprimante.reveiller?.();
+}
+
+// Avec une attente, rend les octets reçus en réponse, ou un tableau vide si rien n'arrive.
+async function envoyer(octets, attente = 0) {
+  if (!reliee()) throw Error(ERREURS.liaison);
+  if (!attente) {
+    await imprimante.ecriture.writeValueWithoutResponse(new Uint8Array(octets));
+    return [];
+  }
+
+  imprimante.reponse = [];
+  const reponse = new Promise((resolve) => {
+    const delai = setTimeout(resolve, attente);
+    imprimante.reveiller = () => {
+      clearTimeout(delai);
+      resolve();
+    };
+  });
+  await imprimante.ecriture.writeValueWithoutResponse(new Uint8Array(octets));
+  await reponse;
+  imprimante.reveiller = null;
+  await pause(50); // une réponse peut arriver en plusieurs morceaux
+  return imprimante.reponse;
+}
+
+async function choisirAppareil() {
+  try {
+    return await navigator.bluetooth.requestDevice({
+      filters: [{ namePrefix: "FICHERO" }, { namePrefix: "D11s" }],
+      optionalServices: [SERVICE],
+    });
+  } catch (erreur) {
+    if (erreur.name === "NotFoundError") throw Error("Aucune imprimante choisie.");
+    throw Error(
+      "Le Bluetooth n'est pas accessible. Vérifie qu'il est allumé et autorisé pour cette page.",
+    );
+  }
+}
+
+async function connecter() {
+  if (!navigator.bluetooth) {
+    throw Error(
+      "Ce navigateur ne gère pas le Bluetooth. Ouvre la page dans Chrome ou Edge, sur ordinateur ou Android.",
+    );
+  }
+  if (!imprimante.appareil) {
+    imprimante.appareil = await choisirAppareil();
+    imprimante.appareil.addEventListener("gattserverdisconnected", () => {
+      imprimante.ecriture = null;
+      imprimante.reveiller?.();
+      afficherEtat();
+    });
+  }
+
+  afficherEtat("Connexion…");
+  try {
+    const serveur = await imprimante.appareil.gatt.connect();
+    const service = await serveur.getPrimaryService(SERVICE);
+    const notifications = await service.getCharacteristic(NOTIFICATIONS);
+    await notifications.startNotifications();
+    notifications.addEventListener("characteristicvaluechanged", recevoir);
+    imprimante.ecriture = await service.getCharacteristic(ECRITURE);
+  } catch {
+    imprimante.appareil.gatt.disconnect();
+    imprimante.appareil = null;
+    imprimante.ecriture = null;
+    throw Error("L'imprimante ne répond pas. Rallume-la, ferme l'appli Fichero, puis réessaie.");
+  }
+
+  const reponse = await envoyer(COMMANDES.batterie, 2000);
+  imprimante.batterie = reponse.length >= 2 ? reponse.at(-1) : null;
+  afficherEtat();
+}
+
+// L'état demandé avant d'imprimer et le compte rendu de fin n'utilisent pas les mêmes bits.
+function verifierEtat(octet) {
+  if (octet & 0x02) throw Error(ERREURS.capot);
+  if (octet & 0x04) throw Error(ERREURS.papier);
+  if (octet & 0x50) throw Error(ERREURS.chaleur);
+}
+
+function verifierFin(reponse) {
+  if (!reliee()) throw Error(ERREURS.liaison);
+  if (!reponse.length) throw Error("L'imprimante n'a pas confirmé la fin de l'impression.");
+  const [code, details] = reponse;
+  if (code !== 0xff || reponse.length < 2) return;
+  if (details & 0x02) throw Error(ERREURS.capot);
+  if (details & 0x04) throw Error(ERREURS.papier);
+  if (details & 0x01) throw Error(ERREURS.chaleur);
+  if (details & 0x08) throw Error(ERREURS.batterie);
+}
+
+async function imprimerUne(canvas, decalage) {
+  const points = trame(canvas, decalage.x, decalage.y);
+  const donnees = new Uint8Array([...COMMANDES.image(canvas.width), ...points]);
+
+  await envoyer(COMMANDES.papierEtiquettes, 2000);
+  await pause(50);
+  await envoyer(COMMANDES.reveil);
+  await pause(50);
+  await envoyer(COMMANDES.debut);
+  await pause(50);
+  for (let i = 0; i < donnees.length; i += TAILLE_BLOC) {
+    await envoyer(donnees.slice(i, i + TAILLE_BLOC));
+    await pause(20);
+  }
+  await pause(500);
+  await envoyer(COMMANDES.etiquetteSuivante);
+  await pause(300);
+  verifierFin(await envoyer(COMMANDES.fin, 60000));
+}
+
+/**
+ * Imprime une suite d'étiquettes et rend true si tout est sorti.
+ * travaux : [{ rendu() → canvas, decalage: {x, y}, fini?() }], fini étant appelé à chaque sortie.
+ * dire(texte, enCours) affiche l'avancement.
+ * faites et total comptent les étiquettes d'une file imprimée en plusieurs fois.
+ */
+async function lancer(travaux, dire, faites = 0, total = travaux.length) {
+  if (imprimante.occupe) return false;
+  imprimante.occupe = true;
+  imprimante.stop = false;
+  document.body.classList.add("imprime");
+  try {
+    if (!reliee()) await connecter();
+    const etat = await envoyer(COMMANDES.etat, 2000);
+    if (etat.length) verifierEtat(etat.at(-1));
+    await envoyer(COMMANDES.noirceur(reglages.densite), 2000);
+    await pause(100);
+
+    for (const travail of travaux) {
+      if (imprimante.stop) throw Error("Impression arrêtée.");
+      dire(total > 1 ? `Impression ${faites + 1} sur ${total}…` : "Impression…", true);
+      await imprimerUne(await travail.rendu(), travail.decalage);
+      faites++;
+      travail.fini?.();
+    }
+    dire(total > 1 ? `${faites} étiquettes imprimées.` : "Étiquette imprimée.");
+    return true;
+  } catch (erreur) {
+    const avancement = total > 1 ? ` ${faites} sur ${total} imprimée${faites > 1 ? "s" : ""}.` : "";
+    dire((erreur.message || "L'impression a échoué.") + avancement);
+    return false;
+  } finally {
+    imprimante.occupe = false;
+    document.body.classList.remove("imprime");
+    afficherEtat();
+  }
+}
+
+function direAvis(texte, enCours) {
+  if (!enCours) {
+    avis(texte);
+    return;
+  }
+  const arreter = () => {
+    imprimante.stop = true;
+    avis("Arrêt après cette étiquette…");
+  };
+  avis(texte, "Arrêter", arreter, true);
+}
+
+// L'imprimante ne sait pas dire quel rouleau elle contient : on demande de le changer
+// quand ce n'est pas le dernier confirmé. Rend false si la personne annule.
+function rouleauPret(rouleau, precision = "Cette étiquette est prévue pour lui.") {
+  if (rouleau.id === reglages.enPlace) return Promise.resolve(true);
+  const fenetre = $("#changer");
+  $("#changerTitre").textContent =
+    `Mets le rouleau ${rouleau.nom.toLowerCase()} ${dimensions(rouleau)}`;
+  $("#changerPastille").style.background = rouleau.couleur;
+  $("#changerTexte").textContent = precision;
+  fenetre.returnValue = "";
+  fenetre.showModal();
+
+  return new Promise((resolve) => {
+    const fermeture = () => {
+      const confirme = fenetre.returnValue === "ok";
+      if (confirme) {
+        reglages.enPlace = rouleau.id;
+        garderReglages();
+        rouleaux();
+      }
+      resolve(confirme);
+    };
+    fenetre.addEventListener("close", fermeture, { once: true });
+  });
+}
+
+$("#changerOk").onclick = () => $("#changer").close("ok");
+$("#changerNon").onclick = () => $("#changer").close();
+
+$("#etat").onclick = async () => {
+  if (imprimante.occupe) return;
+  try {
+    if (reliee()) {
+      imprimante.appareil.gatt.disconnect();
+      imprimante.appareil = null;
+      afficherEtat();
+    } else {
+      await connecter();
+    }
+  } catch (erreur) {
+    avis(erreur.message);
+    afficherEtat();
+  }
+};
+
+$("#imprimer").onclick = async () => {
+  valider();
+  if (imprimante.occupe) return;
+  const d = doc; // on peut ouvrir une autre étiquette pendant l'impression
+  const rouleau = rouleauDe(d);
+  const numeros = estSerie(d) ? valeurs(d) : Array(copies()).fill(null);
+  if (!(await rouleauPret(rouleau))) return;
+  lancer(
+    numeros.map((numero) => travailPour(d, rouleau, numero)),
+    direAvis,
+  );
+};
+
+const travailPour = (d, rouleau, numero, fini) => ({
+  decalage: rouleau.cal,
+  rendu: async () => {
+    await imagesChargees(d);
+    return rendre(d, numero);
+  },
+  fini,
+});

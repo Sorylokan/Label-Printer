@@ -1,48 +1,158 @@
 "use strict";
-/* ================= Alignement ================= */
-/* `pousse` est le décalage demandé, en points : vers la droite et vers le bas quand il est positif.
-   L'écran montre ce décalage et rien d'autre ; il ne change jamais tout seul, même après une impression. */
-let pousse={x:0,y:0},essai="";               // essai : le décalage du dernier test imprimé
-const PAS_CAL=2,BORD=40;                     // un quart de mm par appui ; 5 mm visibles autour de l'étiquette
-const pousseTxt=(v,moins,plus)=>`${fr(Math.abs(v)/DPM)} mm ${v<0?moins:plus}`;
-function texteCal(){
-  const d=decal(),t=[d.x&&pousseTxt(d.x,"vers la gauche","vers la droite"),d.y&&pousseTxt(d.y,"vers le haut","vers le bas")].filter(Boolean);
-  $("#calTexte").textContent=t.length?`Sur ce rouleau, l'impression est poussée de ${t.join(" et ")}.`:"Aucune correction sur ce rouleau.";
+// Réglage de l'alignement d'un rouleau, avec une croix graduée à imprimer.
+//
+// La personne pousse l'impression dans le sens voulu. L'écran montre cette poussée et
+// ne bouge jamais tout seul, même après un test : le résultat se lit sur l'étiquette.
+
+const PAS_POUSSEE = 2; // un quart de mm
+const BORD_VISIBLE = 40; // 5 mm montrés autour de l'étiquette
+
+let pousse = { x: 0, y: 0 }; // en points, positif vers la droite et vers le bas
+let dernierTest = null;
+let prise = null;
+
+const memePoussee = (a, b) => a?.x === b?.x && a?.y === b?.y;
+
+function textePoussee(points, negatif, positif) {
+  return `${nombreFr(Math.abs(points) / POINTS_PAR_MM)} mm ${points < 0 ? negatif : positif}`;
 }
-function vueCal(){
-  const{x,y}=pousse,teste=essai===x+","+y;
-  $("#calX").textContent=x?pousseTxt(x,"vers la gauche","vers la droite"):"Longueur : 0 mm";
-  $("#calY").textContent=y?pousseTxt(y,"vers le haut","vers le bas"):"Hauteur : 0 mm";
-  $("#calZero").hidden=!x&&!y;$("#calTest").classList.toggle("fort",!teste);$("#calOk").classList.toggle("fort",teste);
-  const w=W(),h=doc.lar*DPM,e=$("#calDessin"),c=e.getContext("2d"),croix=croixGraduee(w+2*BORD,h+2*BORD,BORD+w/2+x,BORD+h/2+y);
-  e.width=croix.width;e.height=croix.height;
-  c.drawImage(croix,0,0);c.globalCompositeOperation="source-in";c.fillStyle=getComputedStyle(e).color;c.globalAlpha=.45;c.fillRect(0,0,e.width,e.height);   // hors de l'étiquette : en gris
-  c.globalCompositeOperation="source-over";c.globalAlpha=1;
-  c.save();c.beginPath();c.roundRect(BORD,BORD,w,h,8);c.clip();c.fillStyle=rouleauDe(doc).couleur;c.fillRect(BORD,BORD,w,h);c.drawImage(croix,0,0);c.restore();
-  c.strokeStyle=c.fillStyle=getComputedStyle(e).color;c.globalAlpha=.45;c.lineWidth=2;c.beginPath();c.roundRect(BORD-1,BORD-1,w+2,h+2,9);c.stroke();
+const texteLongueur = (x) => textePoussee(x, "vers la gauche", "vers la droite");
+const texteHauteur = (y) => textePoussee(y, "vers le haut", "vers le bas");
+
+// Résumé affiché dans les réglages du rouleau.
+function texteCorrection() {
+  const { x, y } = correction();
+  const parties = [];
+  if (x) parties.push(texteLongueur(x));
+  if (y) parties.push(texteHauteur(y));
+  $("#calTexte").textContent = parties.length
+    ? `Sur ce rouleau, l'impression est poussée de ${parties.join(" et ")}.`
+    : "Aucune correction sur ce rouleau.";
 }
-function pousser(x,y){
-  if(imp.occupe)return;const r=(v,m)=>borne(Math.round(v),-m,m);
-  pousse={x:r(x,W()/2),y:r(y,TETE/2)};vueCal();
+
+function afficherReglage() {
+  const { x, y } = pousse;
+  const teste = memePoussee(pousse, dernierTest);
+  $("#calX").textContent = x ? texteLongueur(x) : "Longueur : 0 mm";
+  $("#calY").textContent = y ? texteHauteur(y) : "Hauteur : 0 mm";
+  $("#calZero").hidden = !x && !y;
+  $("#calTest").classList.toggle("fort", !teste);
+  $("#calOk").classList.toggle("fort", teste);
+  dessinerReglage();
 }
-$("#calibrer").onclick=async()=>{
-  if(imp.occupe||!await rouleauPret(rouleauDe(doc),"On va régler son alignement."))return;
-  pousse={...decal()};essai="";$("#calMsg").textContent="";
-  $("#calRepere").textContent=`L'écran montre ton décalage, pas le résultat. C'est sur l'étiquette que la croix doit être au milieu, avec ${fr(doc.lon/2)} à chaque bout.`;
-  $("#cal").showModal();vueCal();
+
+// La croix entière en gris, puis l'étiquette par-dessus avec la croix en noir.
+function dessinerReglage() {
+  const longueur = longueurPoints();
+  const hauteur = doc.lar * POINTS_PAR_MM;
+  const croix = croixGraduee(
+    longueur + 2 * BORD_VISIBLE,
+    hauteur + 2 * BORD_VISIBLE,
+    BORD_VISIBLE + longueur / 2 + pousse.x,
+    BORD_VISIBLE + hauteur / 2 + pousse.y,
+  );
+  const ecran = $("#calDessin");
+  const ctx = ecran.getContext("2d");
+  const encre = getComputedStyle(ecran).color;
+  ecran.width = croix.width;
+  ecran.height = croix.height;
+
+  ctx.drawImage(croix, 0, 0);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.globalAlpha = 0.45;
+  ctx.fillStyle = encre;
+  ctx.fillRect(0, 0, ecran.width, ecran.height);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(BORD_VISIBLE, BORD_VISIBLE, longueur, hauteur, 8);
+  ctx.clip();
+  ctx.fillStyle = rouleauDe(doc).couleur;
+  ctx.fillRect(BORD_VISIBLE, BORD_VISIBLE, longueur, hauteur);
+  ctx.drawImage(croix, 0, 0);
+  ctx.restore();
+
+  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = encre;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(BORD_VISIBLE - 1, BORD_VISIBLE - 1, longueur + 2, hauteur + 2, 9);
+  ctx.stroke();
+}
+
+function pousser(x, y) {
+  if (imprimante.occupe) return;
+  const limiteX = longueurPoints() / 2;
+  const limiteY = HAUTEUR_TETE / 2;
+  pousse = {
+    x: borne(Math.round(x), -limiteX, limiteX),
+    y: borne(Math.round(y), -limiteY, limiteY),
+  };
+  afficherReglage();
+}
+
+const pousserDUnPas = (x, y) => pousser(pousse.x + x * PAS_POUSSEE, pousse.y + y * PAS_POUSSEE);
+
+$("#calibrer").onclick = async () => {
+  if (imprimante.occupe) return;
+  if (!(await rouleauPret(rouleauDe(doc), "On va régler son alignement."))) return;
+  pousse = { ...correction() };
+  dernierTest = null;
+  $("#calMsg").textContent = "";
+  $("#calRepere").textContent =
+    `L'écran montre ton décalage, pas le résultat. C'est sur l'étiquette que la croix doit être au milieu, avec ${nombreFr(doc.lon / 2)} à chaque bout.`;
+  $("#cal").showModal();
+  afficherReglage();
 };
-let prise=null;                              // le dessin suit le doigt sans sauter dessous
-$("#calEtq").onpointerdown=e=>{$("#calEtq").setPointerCapture(e.pointerId);prise={x:e.clientX,y:e.clientY,o:pousse,k:$("#calDessin").width/$("#calEtq").clientWidth}};
-$("#calEtq").onpointermove=e=>{if(!prise)return;const q=v=>Math.round(v*prise.k/PAS_CAL)*PAS_CAL;pousser(prise.o.x+q(e.clientX-prise.x),prise.o.y+q(e.clientY-prise.y))};
-$("#calEtq").onpointerup=$("#calEtq").onpointercancel=()=>{prise=null};
-const pasCal=(x,y)=>pousser(pousse.x+x*PAS_CAL,pousse.y+y*PAS_CAL);
-$("#calEtq").onkeydown=e=>{const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(m){e.preventDefault();pasCal(...m)}};
-document.querySelectorAll("[data-cal]").forEach(b=>b.onclick=()=>pasCal(...b.dataset.cal.split(",").map(Number)));
-$("#calTest").onclick=async()=>{
-  const{x,y}=pousse;
-  if(await lancer([{d:{x:0,y:0},rendu:()=>mire(x,y)}],t=>$("#calMsg").textContent=t)){
-    essai=x+","+y;vueCal();$("#calMsg").textContent="Croix au milieu de l'étiquette ? Enregistre. Sinon, pousse encore un peu et réimprime. Un bord blanc est normal : l'imprimante ne peut pas aller jusque-là."}
+
+// Le dessin suit le doigt depuis l'endroit où on l'a pris, sans sauter dessous.
+$("#calEtq").onpointerdown = (evenement) => {
+  $("#calEtq").setPointerCapture(evenement.pointerId);
+  prise = {
+    x: evenement.clientX,
+    y: evenement.clientY,
+    depart: pousse,
+    pointsParPixel: $("#calDessin").width / $("#calEtq").clientWidth,
+  };
 };
-$("#calZero").onclick=()=>pousser(0,0);
-$("#calFermer").onclick=()=>$("#cal").close();
-$("#calOk").onclick=()=>{rouleauDe(doc).cal={...pousse};garderReglages();$("#cal").close();texteCal();dessiner()};
+$("#calEtq").onpointermove = (evenement) => {
+  if (!prise) return;
+  const enPas = (pixels) => Math.round((pixels * prise.pointsParPixel) / PAS_POUSSEE) * PAS_POUSSEE;
+  pousser(
+    prise.depart.x + enPas(evenement.clientX - prise.x),
+    prise.depart.y + enPas(evenement.clientY - prise.y),
+  );
+};
+$("#calEtq").onpointerup = $("#calEtq").onpointercancel = () => {
+  prise = null;
+};
+$("#calEtq").onkeydown = (evenement) => {
+  if (!FLECHES[evenement.key]) return;
+  evenement.preventDefault();
+  pousserDUnPas(...FLECHES[evenement.key]);
+};
+for (const bouton of $$("[data-cal]")) {
+  bouton.onclick = () => pousserDUnPas(...bouton.dataset.cal.split(",").map(Number));
+}
+
+$("#calTest").onclick = async () => {
+  const testee = pousse;
+  const travail = { decalage: { x: 0, y: 0 }, rendu: () => mire(testee.x, testee.y) };
+  const sortie = await lancer([travail], (texte) => ($("#calMsg").textContent = texte));
+  if (!sortie) return;
+  dernierTest = testee;
+  afficherReglage();
+  $("#calMsg").textContent =
+    "Croix au milieu de l'étiquette ? Enregistre. Sinon, pousse encore un peu et réimprime. Un bord blanc est normal : l'imprimante ne peut pas aller jusque-là.";
+};
+$("#calZero").onclick = () => pousser(0, 0);
+$("#calFermer").onclick = () => $("#cal").close();
+$("#calOk").onclick = () => {
+  rouleauDe(doc).cal = { ...pousse };
+  garderReglages();
+  $("#cal").close();
+  texteCorrection();
+  dessiner();
+};

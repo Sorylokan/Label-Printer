@@ -1,32 +1,123 @@
 "use strict";
-/* ================= Choix d'une icône ================= */
-let surIcone=null,famille=0;
-const plat=t=>t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/œ/g,"oe");
-async function dessinDe(f,max){              // fichier image ou SVG -> toile
-  let u;
-  if(/svg/.test(f.type)||/\.svg$/i.test(f.name)){
-    const d=new DOMParser().parseFromString(await f.text(),"image/svg+xml"),v=d.documentElement;if(v.localName!=="svg")throw 0;
-    const b=(v.getAttribute("viewBox")||"").split(/[\s,]+/).map(Number),w=b[2]||parseFloat(v.getAttribute("width"))||24,h=b[3]||parseFloat(v.getAttribute("height"))||24,k=max/Math.max(w,h);
-    if(!v.getAttribute("viewBox"))v.setAttribute("viewBox",`0 0 ${w} ${h}`);v.setAttribute("width",w*k);v.setAttribute("height",h*k);
-    u=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(d)],{type:"image/svg+xml"}));
-  }else u=URL.createObjectURL(f);
-  try{
-    const i=new Image();i.src=u;await i.decode();const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),c=toile(Math.round(i.naturalWidth*k),Math.round(i.naturalHeight*k));
-    c.getContext("2d").drawImage(i,0,0,c.width,c.height);return c;
-  }finally{URL.revokeObjectURL(u)}
+// Choix d'une icône, et lecture des fichiers image ou SVG.
+
+let surIcone = null; // appelée avec l'icône choisie
+let famille = 0;
+
+// ---------- Lecture des fichiers ----------
+
+// Un SVG sans dimensions s'affiche à une taille imprévisible : on les fixe avant.
+function preparerSVG(source, coteMax) {
+  const page = new DOMParser().parseFromString(source, "image/svg+xml");
+  const svg = page.documentElement;
+  if (svg.localName !== "svg") throw Error("Ce fichier n'est pas un SVG.");
+
+  const [, , largeurVue, hauteurVue] = (svg.getAttribute("viewBox") || "")
+    .split(/[\s,]+/)
+    .map(Number);
+  const largeur = largeurVue || parseFloat(svg.getAttribute("width")) || 24;
+  const hauteur = hauteurVue || parseFloat(svg.getAttribute("height")) || 24;
+  const zoom = coteMax / Math.max(largeur, hauteur);
+  if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${largeur} ${hauteur}`);
+  svg.setAttribute("width", largeur * zoom);
+  svg.setAttribute("height", hauteur * zoom);
+  return new Blob([new XMLSerializer().serializeToString(page)], { type: "image/svg+xml" });
 }
-function estDessin(c){                       // presque que du noir et du clair : pas besoin de tramer
-  const p=c.getContext("2d").getImageData(0,0,c.width,c.height).data;let gris=0;
-  for(let i=0;i<p.length;i+=4){const a=p[i+3]/255,v=(.299*p[i]+.587*p[i+1]+.114*p[i+2])*a+255*(1-a);if(v>70&&v<200)gris++}
-  return gris<p.length/4*.08;
+
+async function lireDessin(fichier, coteMax) {
+  const estSVG = /svg/.test(fichier.type) || /\.svg$/i.test(fichier.name);
+  const source = estSVG ? preparerSVG(await fichier.text(), coteMax) : fichier;
+  const url = URL.createObjectURL(source);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const reduction = Math.min(1, coteMax / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = toile(
+      Math.round(img.naturalWidth * reduction),
+      Math.round(img.naturalHeight * reduction),
+    );
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
-function grilleIcones(){
-  const m=plat($("#chercheIcone").value.trim()),g=$("#icones"),noms=m?Object.keys(ICONES).filter(n=>plat(ICONES[n][0]+" "+n).includes(m)):FAMILLES[famille][1];
-  $("#familles").replaceChildren(...FAMILLES.map(([n],i)=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",!m&&i===famille);
-    b.onclick=()=>{famille=i;$("#chercheIcone").value="";const x=$("#familles").scrollLeft;grilleIcones();$("#familles").scrollLeft=x;g.scrollTop=0};return b}));
-  g.innerHTML=noms.map(n=>`<button data-ico="${n}" title="${ICONES[n][0]}" aria-label="${ICONES[n][0]}"><svg viewBox="0 0 24 24"><path d="${ICONES[n][1]}"/></svg></button>`).join("")||`<p class="note">Aucune icône pour ce mot. Essaie un mot plus général, ou ajoute la tienne (SVG, PNG, JPG) avec « Image ».</p>`;
+
+// Un logo presque sans gris sort mieux sans tramage ; une photo en a besoin.
+function estAuTrait(canvas) {
+  const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+  let gris = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const opacite = data[i + 3] / 255;
+    const clarte = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    const surPapier = clarte * opacite + 255 * (1 - opacite);
+    if (surPapier > 70 && surPapier < 200) gris++;
+  }
+  return gris < (data.length / 4) * 0.08;
 }
-function choisirIcone(f){surIcone=f;$("#chercheIcone").value="";grilleIcones();$("#choixIcone").showModal();document.activeElement.blur()}
-$("#chercheIcone").oninput=grilleIcones;
-$("#fermeIcone").onclick=()=>$("#choixIcone").close();
-$("#icones").onclick=e=>{const b=e.target.closest("[data-ico]");if(b){$("#choixIcone").close();surIcone({icone:b.dataset.ico,src:undefined,nom:undefined})}};
+
+// ---------- Fenêtre de choix ----------
+
+// « Épée », « epee » et « EPEE » doivent se trouver pareil.
+const sansAccents = (texte) =>
+  texte
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/œ/g, "oe");
+
+function boutonFamille([nom], rang, recherche) {
+  const bouton = document.createElement("button");
+  bouton.textContent = nom;
+  bouton.setAttribute("aria-pressed", !recherche && rang === famille);
+  bouton.onclick = () => {
+    famille = rang;
+    $("#chercheIcone").value = "";
+    const defilement = $("#familles").scrollLeft;
+    grilleIcones();
+    $("#familles").scrollLeft = defilement;
+    $("#icones").scrollTop = 0;
+  };
+  return bouton;
+}
+
+function boutonIcone(nom) {
+  const [mots, trace] = ICONES[nom];
+  return `<button data-ico="${nom}" title="${mots}" aria-label="${mots}">
+    <svg viewBox="0 0 24 24"><path d="${trace}"/></svg>
+  </button>`;
+}
+
+function grilleIcones() {
+  const recherche = sansAccents($("#chercheIcone").value.trim());
+  const noms = recherche
+    ? Object.keys(ICONES).filter((nom) =>
+        sansAccents(`${ICONES[nom][0]} ${nom}`).includes(recherche),
+      )
+    : FAMILLES[famille][1];
+  $("#familles").replaceChildren(
+    ...FAMILLES.map((entree, rang) => boutonFamille(entree, rang, recherche)),
+  );
+  $("#icones").innerHTML =
+    noms.map(boutonIcone).join("") ||
+    `<p class="note">Aucune icône pour ce mot. Essaie un mot plus général, ou ajoute la tienne (SVG, PNG, JPG) avec « Image ».</p>`;
+}
+
+function choisirIcone(suite) {
+  surIcone = suite;
+  $("#chercheIcone").value = "";
+  grilleIcones();
+  $("#choixIcone").showModal();
+  document.activeElement.blur(); // sur téléphone, le clavier cacherait les icônes
+}
+
+$("#chercheIcone").oninput = grilleIcones;
+$("#fermeIcone").onclick = () => $("#choixIcone").close();
+$("#icones").onclick = (evenement) => {
+  const bouton = evenement.target.closest("[data-ico]");
+  if (!bouton) return;
+  $("#choixIcone").close();
+  // src et nom viennent d'une icône importée : ils l'emporteraient sur celle-ci.
+  surIcone({ icone: bouton.dataset.ico, src: undefined, nom: undefined });
+};

@@ -1,130 +1,462 @@
 "use strict";
-/* ================= Rendu en points noirs, exactement comme imprimé ================= */
-const toile=(w,h)=>{const c=document.createElement("canvas");c.width=Math.max(1,w);c.height=Math.max(1,h);return c};
-const images=new Map();
-function image(src){
-  if(!images.has(src)){const o={ok:false,img:new Image()};images.set(src,o);
-    o.pret=new Promise(r=>{o.img.onload=()=>{o.ok=true;r();dessiner();cartes()};o.img.onerror=r});o.img.src=src}
+// Dessine une étiquette point par point. L'écran et l'imprimante passent tous les deux
+// par rendre() : ce qu'on voit est exactement ce qui sort.
+
+function toile(largeur, hauteur) {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, largeur);
+  canvas.height = Math.max(1, hauteur);
+  return canvas;
+}
+
+// L'imprimante ne connaît que le noir : les bords lissés du navigateur sont tranchés.
+function binaire(canvas) {
+  const ctx = canvas.getContext("2d");
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) {
+    data[i] = data[i + 1] = data[i + 2] = 0;
+    data[i + 3] = data[i + 3] >= 128 ? 255 : 0;
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+// ---------- Images ----------
+
+const images = new Map();
+
+// Rend tout de suite une entrée, et redessine la page quand l'image est arrivée.
+function image(src) {
+  if (!images.has(src)) {
+    const entree = { ok: false, img: new Image() };
+    images.set(src, entree);
+    entree.pret = new Promise((resolve) => {
+      entree.img.onload = () => {
+        entree.ok = true;
+        resolve();
+        dessiner();
+        cartes();
+      };
+      entree.img.onerror = resolve;
+    });
+    entree.img.src = src;
+  }
   return images.get(src);
 }
-function binaire(c,seuil=128){               // garde seulement du noir franc
-  const x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height);
-  for(let i=0;i<d.data.length;i+=4){const n=d.data[i+3]>=seuil;d.data[i]=d.data[i+1]=d.data[i+2]=0;d.data[i+3]=n?255:0}
-  x.putImageData(d,0,0);
+
+const imagesChargees = (d) =>
+  Promise.all(d.items.filter((i) => i.src).map((i) => image(i.src).pret));
+
+function dessinerImage(it, canvas, ctx) {
+  const { ok, img } = image(it.src);
+  if (!ok) return;
+  const echelleImage = Math.min(it.w / img.width, it.h / img.height);
+  const largeur = img.width * echelleImage;
+  const hauteur = img.height * echelleImage;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, (it.w - largeur) / 2, (it.h - hauteur) / 2, largeur, hauteur);
+  tramer(it, canvas, ctx);
 }
-function mesurer(x,lignes,p,t){
-  x.font=`${p[1]} ${t}px "${p[0]}", sans-serif`;
-  const m=lignes.map(l=>x.measureText(l||" ")),il=t*(lignes.length>1?1:0);
-  const a=m[0].actualBoundingBoxAscent,b=m[m.length-1].actualBoundingBoxDescent;
-  return{a,il,w:Math.max(...m.map(o=>Math.max(o.width,o.actualBoundingBoxRight+o.actualBoundingBoxLeft))),h:a+il*(lignes.length-1)+b};
-}
-function numerote(it,d,num){                  // le gabarit donne la même taille de texte à toute la série
-  if(num==null||!it.texte?.includes("#"))return it;
-  const large="8".repeat(Math.max(...valeurs(d).map(v=>v.length)));
-  return{...it,texte:it.texte.replaceAll("#",num),gabarit:it.texte.replaceAll("#",large)};
-}
-function recaler(m,align,px,g,d){             // les polices fantaisie débordent de la place qu'elles annoncent : on se cale sur l'encre
-  const l=m.actualBoundingBoxLeft,r=m.actualBoundingBoxRight;
-  return align==="center"?(l-r)/2:align==="left"?Math.max(Math.min(0,d-px-r),g-px+l):Math.min(Math.max(0,g-px+l),d-px-r);
-}
-function dTexte(it,x){
-  const p=POLICES[it.police]||POLICES[0],l=it.texte.split("\n"),marge=it.inverse?4:0,w=it.w-2*marge,h=it.h-2*marge;
-  let t=it.taille;
-  if(!t){const g=(it.gabarit??it.texte).split("\n");let a=4,b=300;while(b-a>.5){const m=(a+b)/2,r=mesurer(x,g,p,m);if(r.w<=w&&r.h<=h)a=m;else b=m}t=Math.floor(a)}
-  const m=mesurer(x,l,p,t);x.textAlign=it.align;x.textBaseline="alphabetic";x.fillStyle="#000";
-  const px=it.align==="left"?marge:it.align==="right"?it.w-marge:it.w/2;
-  if(it.inverse){x.fillRect(0,0,it.w,it.h);x.globalCompositeOperation="destination-out"}
-  l.forEach((s,i)=>x.fillText(s,px+(p[3]?recaler(x.measureText(s),it.align,px,marge,it.w-marge):0),Math.round((it.h-m.h)/2+m.a+i*m.il)));
-  x.globalCompositeOperation="source-over";
-}
-function moduleQR(it){
-  const q=qrcode(0,"M");q.addData(it.texte||" ");q.make();const n=q.getModuleCount();
-  return{q,n,k:Math.floor(Math.min(it.w,it.h)/n)};
-}
-qrcode.stringToBytes=s=>[...new TextEncoder().encode(s)];
-function dQR(it,x){
-  let r;try{r=moduleQR(it)}catch{return}
-  const{q,n,k}=r;if(k<1)return;
-  const ox=Math.floor((it.w-n*k)/2),oy=Math.floor((it.h-n*k)/2);x.fillStyle="#000";
-  for(let a=0;a<n;a++)for(let b=0;b<n;b++)if(q.isDark(a,b))x.fillRect(ox+b*k,oy+a*k,k,k);
-}
-const TRAITS={plein:"Plein",tirets:"Tirets",points:"Points",mixte:"Mixte",double:"Double",vague:"Vague",zigzag:"Zigzag",creneaux:"Créneaux"};
-const ondule=it=>["vague","zigzag","creneaux"].includes(it.style);   // h est alors la hauteur des vagues, et ep l'épaisseur
-function dTrait(it,x){                       // les motifs tombent toujours juste : les deux bouts sont pareils
-  const{w,h,style}=it;x.fillStyle=x.strokeStyle="#000";
-  if(ondule(it)){
-    const e=Math.min(it.ep||3,h),l=w-e,n=Math.max(1,Math.round(l/Math.max(h*1.4,e*3+3))),haut=e/2,bas=h-e/2;
-    x.lineWidth=e;x.lineJoin=x.lineCap="round";x.beginPath();
-    if(style==="vague")for(let X=0;X<=l;X++)x.lineTo(haut+X,h/2+(bas-haut)/2*Math.cos(2*Math.PI*n*X/l));
-    if(style==="zigzag")for(let i=0;i<=2*n;i++)x.lineTo(haut+i*l/(2*n),i%2?haut:bas);
-    if(style==="creneaux"){x.lineJoin="miter";x.lineCap="square";const q=l/(2*n+1);for(let i=0;i<=2*n;i++)for(const k of[i,i+1])x.lineTo(haut+Math.round(k*q),i%2?haut:bas)}
-    return x.stroke();
+
+// Passe l'image en noir et clair une fois tournée et placée : tramer avant la rotation
+// brouillerait les points.
+function tramer(it, canvas, ctx) {
+  const { width, height } = canvas;
+  const pixels = ctx.getImageData(0, 0, width, height);
+  const { data } = pixels;
+  const VIDE = 1e4;
+
+  const gris = new Float32Array(width * height);
+  for (let i = 0; i < gris.length; i++) {
+    const p = i * 4;
+    const opacite = data[p + 3] / 255;
+    const clarte = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+    gris[i] = opacite
+      ? ((it.inverse ? 255 - clarte : clarte) + it.lum) * opacite + 255 * (1 - opacite)
+      : VIDE;
   }
-  if(style==="double"){const e=Math.max(1,Math.round(h/3));x.fillRect(0,0,w,e);return x.fillRect(0,h-e,w,e)}
-  const point=X=>{if(h>3){x.beginPath();x.arc(X+h/2,h/2,h/2,0,7);x.fill()}else x.fillRect(Math.round(X),0,h,h)};
-  if(style==="points"&&w>=h){
-    const n=Math.floor((w-h)/(h+Math.max(3,h*.8)));if(n<1)return point((w-h)/2);
-    for(let i=0;i<=n;i++)point(i*(w-h)/n);return;
+
+  // Diffusion d'Atkinson : un huitième de l'erreur à chacun de ces voisins.
+  const voisins = [
+    [1, 0],
+    [2, 0],
+    [-1, 1],
+    [0, 1],
+    [1, 1],
+    [0, 2],
+  ];
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = y * width + x;
+      const noir = gris[i] < 128;
+      data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = 0;
+      data[i * 4 + 3] = noir ? 255 : 0;
+      if (!it.photo || gris[i] >= VIDE / 2) continue;
+
+      const erreur = (gris[i] - (noir ? 0 : 255)) / 8;
+      for (const [dx, dy] of voisins) {
+        if (x + dx >= 0 && x + dx < width && y + dy < height) {
+          gris[(y + dy) * width + x + dx] += erreur;
+        }
+      }
+    }
   }
-  if(style==="tirets"||style==="mixte"){     // n espaces entre n+1 tirets ; en mixte, chaque espace contient un point
-    const vide=Math.max(3,Math.round(1.5*h)),trou=style==="mixte"?2*vide+h:vide,long=style==="mixte"?Math.max(8,4*h):Math.max(6,3*h);
-    const n=Math.max(1,Math.round((w-long)/(long+trou))),l=(w-n*trou)/(n+1);
-    if(l>=2){for(let i=0;i<=n;i++){const X=i*(l+trou),g=Math.round(X);x.fillRect(g,0,Math.round(X+l)-g,h);if(style==="mixte"&&i<n)point(X+l+vide)}return}
-  }
-  x.fillRect(0,0,w,h);
+  ctx.putImageData(pixels, 0, 0);
 }
-function dIcone(it,x){
-  const o=it.src&&image(it.src),f=ICONES[it.icone];if(o?!o.ok:!f)return;const m=it.inverse?6:0,k=(Math.min(it.w,it.h)-2*m)/24;x.fillStyle="#000";
-  if(it.inverse){x.beginPath();x.roundRect(0,0,it.w,it.h,8);x.fill();x.globalCompositeOperation="destination-out"}
-  x.save();x.translate(it.w/2-12*k,it.h/2-12*k);x.scale(k,k);
-  if(o){const g=24/Math.max(o.img.width,o.img.height),w=o.img.width*g,h=o.img.height*g;x.imageSmoothingQuality="high";x.drawImage(o.img,12-w/2,12-h/2,w,h)}else x.fill(new Path2D(f[1]));x.restore();x.globalCompositeOperation="source-over";
+
+// ---------- Texte ----------
+
+// Le gabarit sert à calculer la taille : avec des 8 partout, le texte garde
+// la même taille du premier au dernier numéro de la série.
+function numeroter(it, d, numero) {
+  if (numero == null || !it.texte?.includes("#")) return it;
+  const plusLong = Math.max(...valeurs(d).map((v) => v.length));
+  return {
+    ...it,
+    texte: it.texte.replaceAll("#", numero),
+    gabarit: it.texte.replaceAll("#", "8".repeat(plusLong)),
+  };
 }
-function dImage(it,c,x){
-  const o=image(it.src);if(!o.ok)return;
-  const k=Math.min(it.w/o.img.width,it.h/o.img.height),iw=o.img.width*k,ih=o.img.height*k,w=c.width,h=c.height;
-  x.imageSmoothingQuality="high";x.drawImage(o.img,(it.w-iw)/2,(it.h-ih)/2,iw,ih);       // déjà tournée, puis tramée
-  const d=x.getImageData(0,0,w,h),g=new Float32Array(w*h);
-  for(let i=0;i<g.length;i++){const a=d.data[i*4+3]/255;if(!a){g[i]=1e4;continue}const v=.299*d.data[i*4]+.587*d.data[i*4+1]+.114*d.data[i*4+2];g[i]=((it.inverse?255-v:v)+it.lum)*a+255*(1-a)}
-  for(let y=0;y<h;y++)for(let X=0;X<w;X++){
-    const i=y*w+X,v=g[i],n=v<128;d.data[i*4]=d.data[i*4+1]=d.data[i*4+2]=0;d.data[i*4+3]=n?255:0;
-    if(it.photo&&v<5e3){const e=(v-(n?0:255))/8;        // tramage Atkinson
-      for(const[a,b]of[[1,0],[2,0],[-1,1],[0,1],[1,1],[0,2]])if(X+a>=0&&X+a<w&&y+b<h)g[(y+b)*w+X+a]+=e}
-  }
-  x.putImageData(d,0,0);
+
+// Règle la police du contexte et mesure l'encre, pas la hauteur théorique des lignes.
+function mesurer(ctx, lignes, police, taille) {
+  ctx.font = `${police.graisse} ${taille}px "${police.famille}", sans-serif`;
+  const mesures = lignes.map((ligne) => ctx.measureText(ligne || " "));
+  const haut = mesures[0].actualBoundingBoxAscent;
+  const bas = mesures.at(-1).actualBoundingBoxDescent;
+  const largeurs = mesures.map((m) =>
+    Math.max(m.width, m.actualBoundingBoxRight + m.actualBoundingBoxLeft),
+  );
+  return {
+    haut,
+    largeur: Math.max(...largeurs),
+    hauteur: haut + taille * (lignes.length - 1) + bas,
+  };
 }
-const chargees=d=>Promise.all(d.items.filter(i=>i.src).map(i=>image(i.src).pret));
-function rendre(d,num=valeurs(d)[0]){
-  const c=toile(Math.round(d.lon*DPM),TETE),x=c.getContext("2d");
-  for(const brut of d.items){
-    const it=numerote(brut,d,num),t=toile(c.width,TETE),tx=t.getContext("2d",{willReadFrequently:true});
-    tx.translate(it.x+it.w/2,it.y+it.h/2);if(it.rot)tx.rotate(it.rot*Math.PI/180);tx.scale(it.mh?-1:1,it.mv?-1:1);tx.translate(-it.w/2,-it.h/2);
-    if(it.type==="texte")dTexte(it,tx);
-    else if(it.type==="qr")dQR(it,tx);
-    else if(it.type==="icone")dIcone(it,tx);
-    else if(it.type==="image")dImage(it,t,tx);
-    else if(it.type==="trait")dTrait(it,tx);
-    else if(it.type==="cadre"){const e=it.ep;tx.lineWidth=e;tx.beginPath();tx.roundRect(e/2,e/2,Math.max(1,it.w-e),Math.max(1,it.h-e),it.rond);tx.stroke()}
-    binaire(t);x.drawImage(t,0,0);
+
+function tailleQuiRemplit(ctx, lignes, police, largeur, hauteur) {
+  let min = 4;
+  let max = 300;
+  while (max - min > 0.5) {
+    const milieu = (min + max) / 2;
+    const mesure = mesurer(ctx, lignes, police, milieu);
+    if (mesure.largeur <= largeur && mesure.hauteur <= hauteur) min = milieu;
+    else max = milieu;
   }
-  return c;
+  return Math.floor(min);
 }
-/* Croix graduée en mm, numérotée tous les 5 mm depuis son centre (cx, cy). Elle va toujours jusqu'aux bords, où que soit le centre. */
-function croixGraduee(w,h,cx,cy){
-  const c=toile(w,h),x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,cy-1,w,2);x.fillRect(cx-1,0,2,h);x.font="700 14px Barlow,sans-serif";
-  for(let n=1;n*DPM<w+h;n++)for(const s of[-1,1]){
-    const l=n%5?4:8,X=cx+s*n*DPM,Y=cy+s*n*DPM;x.fillRect(X-1,cy-l,2,2*l);x.fillRect(cx-l,Y-1,2*l,2);
-    if(n%5===0){x.textAlign=s>0?"right":"left";x.fillText(n,X-s*3,cy+20);x.textAlign="left";   // côté croix, pour rester lisible au bord
-      x.fillText(n,cx+11,Y+5)}
-  }
-  x.textAlign="right";x.font="700 16px Barlow,sans-serif";x.fillText("haut",cx-12,cy-16);binaire(c);return c;
+
+// Décalage à ajouter pour caler le texte sur son encre, entre les bords gauche et droit.
+function recaler(mesure, align, x, gauche, droite) {
+  const avant = mesure.actualBoundingBoxLeft;
+  const apres = mesure.actualBoundingBoxRight;
+  const depasseGauche = gauche - x + avant;
+  const depasseDroite = droite - x - apres;
+  if (align === "center") return (avant - apres) / 2;
+  if (align === "left") return Math.max(Math.min(0, depasseDroite), depasseGauche);
+  return Math.min(Math.max(0, depasseGauche), depasseDroite);
 }
-const mire=(dx,dy)=>croixGraduee(W(),TETE,W()/2+dx,TETE/2+dy);
-/* Dessin -> lignes de 12 octets. La gauche du dessin sort en premier. */
-function trame(c,dx,dy){
-  const w=c.width,p=c.getContext("2d").getImageData(0,0,w,TETE).data,o=new Uint8Array(w*12);
-  for(let y=0;y<TETE;y++)for(let x=0;x<w;x++)if(p[(y*w+x)*4+3]>127){
-    const l=x+dx,col=TETE-1-(y+dy);
-    if(l>=0&&l<w&&col>=0&&col<TETE)o[l*12+(col>>3)]|=128>>(col&7);
+
+function dessinerTexte(it, ctx) {
+  const police = POLICES[it.police] || POLICES[0];
+  const lignes = it.texte.split("\n");
+  const marge = it.inverse ? 4 : 0;
+  const largeur = it.w - 2 * marge;
+  const hauteur = it.h - 2 * marge;
+  const taille =
+    it.taille ||
+    tailleQuiRemplit(ctx, (it.gabarit ?? it.texte).split("\n"), police, largeur, hauteur);
+  const mesure = mesurer(ctx, lignes, police, taille);
+
+  ctx.textAlign = it.align;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#000";
+  if (it.inverse) {
+    ctx.fillRect(0, 0, it.w, it.h);
+    ctx.globalCompositeOperation = "destination-out";
   }
-  return o;
+
+  const x = { left: marge, center: it.w / 2, right: it.w - marge }[it.align];
+  lignes.forEach((ligne, i) => {
+    const dx = police.surEncre
+      ? recaler(ctx.measureText(ligne), it.align, x, marge, it.w - marge)
+      : 0;
+    const y = (it.h - mesure.hauteur) / 2 + mesure.haut + i * taille;
+    ctx.fillText(ligne, x + dx, Math.round(y));
+  });
+  ctx.globalCompositeOperation = "source-over";
+}
+
+// ---------- QR code ----------
+
+qrcode.stringToBytes = (texte) => [...new TextEncoder().encode(texte)];
+
+// Lève une erreur si le texte est trop long pour un QR code.
+function calculerQR(it) {
+  const qr = qrcode(0, "M");
+  qr.addData(it.texte || " ");
+  qr.make();
+  const modules = qr.getModuleCount();
+  return { qr, modules, cote: Math.floor(Math.min(it.w, it.h) / modules) };
+}
+
+function dessinerQR(it, ctx) {
+  let calcul;
+  try {
+    calcul = calculerQR(it);
+  } catch {
+    return; // le panneau affiche déjà l'explication
+  }
+  const { qr, modules, cote } = calcul;
+  if (cote < 1) return;
+  const gauche = Math.floor((it.w - modules * cote) / 2);
+  const haut = Math.floor((it.h - modules * cote) / 2);
+  ctx.fillStyle = "#000";
+  for (let ligne = 0; ligne < modules; ligne++) {
+    for (let colonne = 0; colonne < modules; colonne++) {
+      if (qr.isDark(ligne, colonne)) {
+        ctx.fillRect(gauche + colonne * cote, haut + ligne * cote, cote, cote);
+      }
+    }
+  }
+}
+
+// ---------- Traits et cadres ----------
+
+const TRAITS = {
+  plein: "Plein",
+  tirets: "Tirets",
+  points: "Points",
+  mixte: "Mixte",
+  double: "Double",
+  vague: "Vague",
+  zigzag: "Zigzag",
+  creneaux: "Créneaux",
+};
+
+// Pour ces styles, h est la hauteur du motif et ep son épaisseur.
+// Pour les autres, h est directement l'épaisseur.
+const estOndule = (it) => ["vague", "zigzag", "creneaux"].includes(it.style);
+
+// Chaque motif est étiré pour tomber juste : les deux bouts du trait sont pareils.
+function dessinerTrait(it, ctx) {
+  const { w, h, style } = it;
+  ctx.fillStyle = ctx.strokeStyle = "#000";
+  if (estOndule(it)) {
+    tracerOndulation(it, ctx);
+  } else if (style === "double") {
+    const epaisseur = Math.max(1, Math.round(h / 3));
+    ctx.fillRect(0, 0, w, epaisseur);
+    ctx.fillRect(0, h - epaisseur, w, epaisseur);
+  } else if (style === "points" && w >= h) {
+    tracerPoints(it, ctx);
+  } else if (!["tirets", "mixte"].includes(style) || !tracerTirets(it, ctx)) {
+    ctx.fillRect(0, 0, w, h);
+  }
+}
+
+function tracerOndulation({ w, h, ep, style }, ctx) {
+  const epaisseur = Math.min(ep || 3, h);
+  const longueur = w - epaisseur;
+  const periodeVoulue = Math.max(h * 1.4, epaisseur * 3 + 3);
+  const periodes = Math.max(1, Math.round(longueur / periodeVoulue));
+  const gauche = epaisseur / 2;
+  const haut = epaisseur / 2;
+  const bas = h - epaisseur / 2;
+
+  ctx.lineWidth = epaisseur;
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath();
+  if (style === "vague") {
+    for (let x = 0; x <= longueur; x++) {
+      const phase = (2 * Math.PI * periodes * x) / longueur;
+      ctx.lineTo(gauche + x, h / 2 + ((bas - haut) / 2) * Math.cos(phase));
+    }
+  } else if (style === "zigzag") {
+    for (let i = 0; i <= 2 * periodes; i++) {
+      ctx.lineTo(gauche + (i * longueur) / (2 * periodes), i % 2 ? haut : bas);
+    }
+  } else {
+    ctx.lineJoin = "miter";
+    ctx.lineCap = "square";
+    const palier = longueur / (2 * periodes + 1);
+    for (let i = 0; i <= 2 * periodes; i++) {
+      const y = i % 2 ? haut : bas;
+      ctx.lineTo(gauche + Math.round(i * palier), y);
+      ctx.lineTo(gauche + Math.round((i + 1) * palier), y);
+    }
+  }
+  ctx.stroke();
+}
+
+// Un disque de 3 points ou moins ne ressemble plus à rien : on trace un carré.
+function poserPoint(ctx, x, diametre) {
+  if (diametre <= 3) {
+    ctx.fillRect(Math.round(x), 0, diametre, diametre);
+    return;
+  }
+  const rayon = diametre / 2;
+  ctx.beginPath();
+  ctx.arc(x + rayon, rayon, rayon, 0, 2 * Math.PI);
+  ctx.fill();
+}
+
+function tracerPoints({ w, h }, ctx) {
+  const intervalles = Math.floor((w - h) / (h + Math.max(3, h * 0.8)));
+  if (intervalles < 1) {
+    poserPoint(ctx, (w - h) / 2, h);
+    return;
+  }
+  for (let i = 0; i <= intervalles; i++) poserPoint(ctx, (i * (w - h)) / intervalles, h);
+}
+
+// Commence et finit par un tiret ; en mixte, un point occupe chaque intervalle.
+// Rend false si le trait est trop court pour le motif.
+function tracerTirets({ w, h, style }, ctx) {
+  const mixte = style === "mixte";
+  const vide = Math.max(3, Math.round(1.5 * h));
+  const intervalle = mixte ? 2 * vide + h : vide;
+  const tiretVoulu = mixte ? Math.max(8, 4 * h) : Math.max(6, 3 * h);
+  const nombre = Math.max(1, Math.round((w - tiretVoulu) / (tiretVoulu + intervalle)));
+  const tiret = (w - nombre * intervalle) / (nombre + 1);
+  if (tiret < 2) return false;
+
+  for (let i = 0; i <= nombre; i++) {
+    const x = i * (tiret + intervalle);
+    const debut = Math.round(x);
+    ctx.fillRect(debut, 0, Math.round(x + tiret) - debut, h);
+    if (mixte && i < nombre) poserPoint(ctx, x + tiret + vide, h);
+  }
+  return true;
+}
+
+function dessinerCadre({ w, h, ep, rond }, ctx) {
+  ctx.lineWidth = ep;
+  ctx.beginPath();
+  ctx.roundRect(ep / 2, ep / 2, Math.max(1, w - ep), Math.max(1, h - ep), rond);
+  ctx.stroke();
+}
+
+// ---------- Icônes ----------
+
+const GRILLE_ICONE = 24; // côté des pictogrammes Material Design
+
+function dessinerIcone(it, ctx) {
+  const perso = it.src && image(it.src);
+  const trace = ICONES[it.icone]?.[1];
+  if (perso ? !perso.ok : !trace) return;
+
+  ctx.fillStyle = "#000";
+  if (it.inverse) {
+    ctx.beginPath();
+    ctx.roundRect(0, 0, it.w, it.h, 8);
+    ctx.fill();
+    ctx.globalCompositeOperation = "destination-out";
+  }
+
+  const marge = it.inverse ? 6 : 0;
+  const zoom = (Math.min(it.w, it.h) - 2 * marge) / GRILLE_ICONE;
+  const milieu = GRILLE_ICONE / 2;
+  ctx.save();
+  ctx.translate(it.w / 2 - milieu * zoom, it.h / 2 - milieu * zoom);
+  ctx.scale(zoom, zoom);
+  if (perso) {
+    const reduction = GRILLE_ICONE / Math.max(perso.img.width, perso.img.height);
+    const largeur = perso.img.width * reduction;
+    const hauteur = perso.img.height * reduction;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(perso.img, milieu - largeur / 2, milieu - hauteur / 2, largeur, hauteur);
+  } else {
+    ctx.fill(new Path2D(trace));
+  }
+  ctx.restore();
+  ctx.globalCompositeOperation = "source-over";
+}
+
+// ---------- Étiquette entière ----------
+
+function rendre(d, numero = valeurs(d)[0]) {
+  const canvas = toile(Math.round(d.lon * POINTS_PAR_MM), HAUTEUR_TETE);
+  const ctx = canvas.getContext("2d");
+  for (const element of d.items) {
+    const it = numeroter(element, d, numero);
+    // Un calque par élément : « clair sur fond noir » ne doit pas trouer les autres.
+    const calque = toile(canvas.width, HAUTEUR_TETE);
+    const ctxCalque = calque.getContext("2d", { willReadFrequently: true });
+    ctxCalque.translate(it.x + it.w / 2, it.y + it.h / 2);
+    if (it.rot) ctxCalque.rotate((it.rot * Math.PI) / 180);
+    ctxCalque.scale(it.mh ? -1 : 1, it.mv ? -1 : 1);
+    ctxCalque.translate(-it.w / 2, -it.h / 2);
+
+    if (it.type === "texte") dessinerTexte(it, ctxCalque);
+    else if (it.type === "qr") dessinerQR(it, ctxCalque);
+    else if (it.type === "icone") dessinerIcone(it, ctxCalque);
+    else if (it.type === "image") dessinerImage(it, calque, ctxCalque);
+    else if (it.type === "trait") dessinerTrait(it, ctxCalque);
+    else if (it.type === "cadre") dessinerCadre(it, ctxCalque);
+
+    binaire(calque);
+    ctx.drawImage(calque, 0, 0);
+  }
+  return canvas;
+}
+
+// ---------- Croix de réglage ----------
+
+// Les graduations vont jusqu'aux bords où que soit le centre : si on pousse du mauvais
+// côté, on voit la règle continuer au lieu d'un blanc inexpliqué.
+function croixGraduee(largeur, hauteur, cx, cy) {
+  const canvas = toile(largeur, hauteur);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, cy - 1, largeur, 2);
+  ctx.fillRect(cx - 1, 0, 2, hauteur);
+
+  ctx.font = "700 14px Barlow,sans-serif";
+  for (let n = 1; n * POINTS_PAR_MM < largeur + hauteur; n++) {
+    for (const sens of [-1, 1]) {
+      const x = cx + sens * n * POINTS_PAR_MM;
+      const y = cy + sens * n * POINTS_PAR_MM;
+      const demiTrait = n % 5 ? 4 : 8;
+      ctx.fillRect(x - 1, cy - demiTrait, 2, 2 * demiTrait);
+      ctx.fillRect(cx - demiTrait, y - 1, 2 * demiTrait, 2);
+      if (n % 5) continue;
+      // Le nombre se met du côté de la croix pour rester lisible au bord de l'étiquette.
+      ctx.textAlign = sens > 0 ? "right" : "left";
+      ctx.fillText(n, x - sens * 3, cy + 20);
+      ctx.textAlign = "left";
+      ctx.fillText(n, cx + 11, y + 5);
+    }
+  }
+
+  ctx.textAlign = "right";
+  ctx.font = "700 16px Barlow,sans-serif";
+  ctx.fillText("haut", cx - 12, cy - 16);
+  binaire(canvas);
+  return canvas;
+}
+
+const mire = (dx, dy) =>
+  croixGraduee(longueurPoints(), HAUTEUR_TETE, longueurPoints() / 2 + dx, HAUTEUR_TETE / 2 + dy);
+
+// ---------- Vers l'imprimante ----------
+
+const OCTETS_PAR_LIGNE = HAUTEUR_TETE / 8;
+
+// L'étiquette sort par la gauche : une ligne envoyée est une colonne du dessin,
+// lue de bas en haut, à raison d'un bit par point.
+function trame(canvas, dx, dy) {
+  const longueur = canvas.width;
+  const { data } = canvas.getContext("2d").getImageData(0, 0, longueur, HAUTEUR_TETE);
+  const octets = new Uint8Array(longueur * OCTETS_PAR_LIGNE);
+  for (let y = 0; y < HAUTEUR_TETE; y++) {
+    for (let x = 0; x < longueur; x++) {
+      if (data[(y * longueur + x) * 4 + 3] <= 127) continue;
+      const ligne = x + dx;
+      const bit = HAUTEUR_TETE - 1 - (y + dy);
+      if (ligne < 0 || ligne >= longueur || bit < 0 || bit >= HAUTEUR_TETE) continue;
+      octets[ligne * OCTETS_PAR_LIGNE + (bit >> 3)] |= 128 >> (bit & 7);
+    }
+  }
+  return octets;
 }

@@ -35,42 +35,48 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-mono@5/400.css">
 <link rel="stylesheet" href="src/ui/styles.css">
 <!-- Ici et pas dans src/ : le thème clair doit être posé avant le premier affichage, sinon la page clignote en sombre. -->
-<script>try{if(JSON.parse(localStorage.getItem("etq.theme"))==="clair")document.documentElement.dataset.theme="clair"}catch{}</script>
+<script>
+  try {
+    if (JSON.parse(localStorage.getItem("etq.theme")) === "clair") {
+      document.documentElement.dataset.theme = "clair";
+    }
+  } catch {}
+</script>
 </head>
 <body data-onglet="modifier">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-texte" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
-<symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v2M14 20h2M19 19h1v1"/></symbol>
-<symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2-2 5 4"/><circle cx="15.5" cy="9.5" r="1"/></symbol>
-<symbol id="i-cadre" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4"/></symbol>
-<symbol id="i-trait" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
-<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-<symbol id="i-crayon" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
-<symbol id="i-bobine" viewBox="0 0 24 24"><circle cx="10.500" cy="12" r="7.500"/><circle cx="10.500" cy="12" r="2.500"/><path d="M10.500 19.500H21v-5"/></symbol>
-<symbol id="i-file" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h6M18 14v8M14 18h8"/></symbol>
-<symbol id="i-pile" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="3"/><path d="M5.5 7h13M8 4h8"/></symbol>
-<symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
-<symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></symbol>
-<symbol id="i-annuler" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
-<symbol id="i-retablir" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></symbol>
-<symbol id="i-gauche" viewBox="0 0 24 24"><path d="M4 6h16M4 12h9M4 18h13"/></symbol>
-<symbol id="i-centre" viewBox="0 0 24 24"><path d="M4 6h16M8 12h8M6 18h12"/></symbol>
-<symbol id="i-droite" viewBox="0 0 24 24"><path d="M4 6h16M11 12h9M7 18h13"/></symbol>
-<symbol id="i-milieu" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="1"/></symbol>
-<symbol id="i-plein" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
-<symbol id="i-copie" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></symbol>
-<symbol id="i-oter" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
-<symbol id="i-doigt" viewBox="0 0 24 24"><path d="M9 12V5a1.5 1.5 0 0 1 3 0v6l5 1a2 2 0 0 1 2 2c0 4-2 7-5 7h-2c-2 0-3-1-4-3l-3-4a1.500 1.500 0 0 1 2-2z"/></symbol>
-<symbol id="i-icone" viewBox="0 0 24 24"><path d="m12 3 2.700 5.600 6.300.9-4.500 4.300 1 6.200-5.500-2.900L6.500 20l1-6.200L3 9.500l6.300-.9z"/></symbol>
-<symbol id="i-tourner" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10A7.500 7.500 0 1 0 19.500 14"/></symbol>
-<symbol id="i-tourner-g" viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10A7.500 7.500 0 1 1 4.500 14"/></symbol>
-<symbol id="i-miroirh" viewBox="0 0 24 24"><path d="M12 3v18M9 7v10H3zM15 7v10h6z"/></symbol>
-<symbol id="i-miroirv" viewBox="0 0 24 24"><path d="M3 12h18M7 9h10V3zM7 15h10v6z"/></symbol>
-<symbol id="i-couches" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></symbol>
-<symbol id="i-haut" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
-<symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
-<symbol id="i-verrou" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
-<symbol id="i-libre" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.500-2"/></symbol>
+  <symbol id="i-texte" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v2M14 20h2M19 19h1v1"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 17 5-5 4 4 2-2 5 4"/><circle cx="15.5" cy="9.5" r="1"/></symbol>
+  <symbol id="i-cadre" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="4"/></symbol>
+  <symbol id="i-trait" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-crayon" viewBox="0 0 24 24"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"/></symbol>
+  <symbol id="i-bobine" viewBox="0 0 24 24"><circle cx="10.500" cy="12" r="7.500"/><circle cx="10.500" cy="12" r="2.500"/><path d="M10.500 19.500H21v-5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h6M18 14v8M14 18h8"/></symbol>
+  <symbol id="i-pile" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="10" rx="3"/><path d="M5.5 7h13M8 4h8"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-imprimer" viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H4v-8h16v8h-3"/><path d="M7 14h10v6H7z"/></symbol>
+  <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-retablir" viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></symbol>
+  <symbol id="i-gauche" viewBox="0 0 24 24"><path d="M4 6h16M4 12h9M4 18h13"/></symbol>
+  <symbol id="i-centre" viewBox="0 0 24 24"><path d="M4 6h16M8 12h8M6 18h12"/></symbol>
+  <symbol id="i-droite" viewBox="0 0 24 24"><path d="M4 6h16M11 12h9M7 18h13"/></symbol>
+  <symbol id="i-milieu" viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="1"/></symbol>
+  <symbol id="i-plein" viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></symbol>
+  <symbol id="i-copie" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 4H7a3 3 0 0 0-3 3v9"/></symbol>
+  <symbol id="i-oter" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-doigt" viewBox="0 0 24 24"><path d="M9 12V5a1.5 1.5 0 0 1 3 0v6l5 1a2 2 0 0 1 2 2c0 4-2 7-5 7h-2c-2 0-3-1-4-3l-3-4a1.500 1.500 0 0 1 2-2z"/></symbol>
+  <symbol id="i-icone" viewBox="0 0 24 24"><path d="m12 3 2.700 5.600 6.300.9-4.500 4.300 1 6.200-5.500-2.900L6.500 20l1-6.200L3 9.500l6.300-.9z"/></symbol>
+  <symbol id="i-tourner" viewBox="0 0 24 24"><path d="M19 5v5h-5M18.500 10A7.500 7.500 0 1 0 19.500 14"/></symbol>
+  <symbol id="i-tourner-g" viewBox="0 0 24 24"><path d="M5 5v5h5M5.500 10A7.500 7.500 0 1 1 4.500 14"/></symbol>
+  <symbol id="i-miroirh" viewBox="0 0 24 24"><path d="M12 3v18M9 7v10H3zM15 7v10h6z"/></symbol>
+  <symbol id="i-miroirv" viewBox="0 0 24 24"><path d="M3 12h18M7 9h10V3zM7 15h10v6z"/></symbol>
+  <symbol id="i-couches" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></symbol>
+  <symbol id="i-haut" viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></symbol>
+  <symbol id="i-bas" viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></symbol>
+  <symbol id="i-verrou" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-libre" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.500-2"/></symbol>
 </defs></svg>
 
 <div id="haut">
@@ -82,16 +88,30 @@
   </header>
   <div id="scene">
     <div id="rouleau">
-      <div class="voisine" id="vg"></div><div class="voisine" id="vd"></div>
-      <div class="etq" id="etq"><div id="zone"><canvas id="rendu"></canvas><div id="calque"></div></div></div>
+      <div class="voisine" id="vg"></div>
+      <div class="voisine" id="vd"></div>
+      <div class="etq" id="etq">
+        <div id="zone">
+          <canvas id="rendu"></canvas>
+          <div id="calque"></div>
+        </div>
+      </div>
     </div>
   </div>
   <div id="barre">
     <button class="rond" id="annuler" aria-label="Annuler" title="Annuler (Ctrl+Z)"><svg class="ic"><use href="#i-annuler"/></svg></button>
     <button class="rond" id="retablir" aria-label="Rétablir" title="Rétablir (Ctrl+Y)"><svg class="ic"><use href="#i-retablir"/></svg></button>
     <p id="cote"></p>
-    <span class="pas" id="pasCopies" title="Nombre de copies"><button data-pas="copies,-1" aria-label="Une copie de moins">−</button><input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies"><button data-pas="copies,1" aria-label="Une copie de plus">+</button></span>
-    <span class="pas" id="pasSerie" title="Numéro affiché" hidden><button data-num="-1" aria-label="Numéro précédent">−</button><output id="numero"></output><button data-num="1" aria-label="Numéro suivant">+</button></span>
+    <span class="pas" id="pasCopies" title="Nombre de copies">
+      <button data-pas="copies,-1" aria-label="Une copie de moins">−</button>
+      <input id="copies" type="number" inputmode="numeric" min="1" max="50" value="1" aria-label="Nombre de copies">
+      <button data-pas="copies,1" aria-label="Une copie de plus">+</button>
+    </span>
+    <span class="pas" id="pasSerie" title="Numéro affiché" hidden>
+      <button data-num="-1" aria-label="Numéro précédent">−</button>
+      <output id="numero"></output>
+      <button data-num="1" aria-label="Numéro suivant">+</button>
+    </span>
   </div>
 </div>
 
@@ -119,26 +139,44 @@
     <button id="ajouterRouleau"><svg class="ic"><use href="#i-plus"/></svg>Ajouter un rouleau</button>
     <details>
       <summary>Réglages d'impression</summary>
-      <div class="champ"><div class="lib">Noirceur</div>
-        <div class="segments" id="densite"><button data-d="0">Claire</button><button data-d="1">Moyenne</button><button data-d="2">Foncée</button></div></div>
-      <div class="champ"><div class="lib">Alignement</div><button id="calibrer"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button><p class="note" id="calTexte"></p></div>
+      <div class="champ">
+        <div class="lib">Noirceur</div>
+        <div class="segments" id="densite">
+          <button data-d="0">Claire</button>
+          <button data-d="1">Moyenne</button>
+          <button data-d="2">Foncée</button>
+        </div>
+      </div>
+      <div class="champ">
+        <div class="lib">Alignement</div>
+        <button id="calibrer"><svg class="ic"><use href="#i-milieu"/></svg>Régler l'alignement</button>
+        <p class="note" id="calTexte"></p>
+      </div>
     </details>
   </section>
 </main>
 
 <section class="volet" id="biblio">
   <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1l2.300 8.700L23 12l-8.700 2.300L12 23l-2.300-8.700L1 12l8.700-2.300z"/></svg>Label Printer</h1>
-  <div class="segments"><button data-liste="etiquettes" aria-pressed="true">Étiquettes</button><button data-liste="file" aria-pressed="false">File<span id="fileNb"></span></button></div>
+  <div class="segments">
+    <button data-liste="etiquettes" aria-pressed="true">Étiquettes</button>
+    <button data-liste="file" aria-pressed="false">File<span id="fileNb"></span></button>
+  </div>
   <div id="vueListe">
     <button id="nouvelle"><svg class="ic"><use href="#i-plus"/></svg>Nouvelle étiquette</button>
     <div id="liste"></div>
     <details>
       <summary>Gérer</summary>
       <div id="fichiers">
-        <button id="dupliquer">Dupliquer celle-ci</button><button id="supprimer">Supprimer celle-ci</button>
-        <button id="exporter">Tout sauvegarder</button><button id="importer">Restaurer</button>
+        <button id="dupliquer">Dupliquer celle-ci</button>
+        <button id="supprimer">Supprimer celle-ci</button>
+        <button id="exporter">Tout sauvegarder</button>
+        <button id="importer">Restaurer</button>
       </div>
-      <label class="bascule"><span>Thème clair</span><input type="checkbox" role="switch" id="theme"></label>
+      <label class="bascule">
+        <span>Thème clair</span>
+        <input type="checkbox" role="switch" id="theme">
+      </label>
       <input type="file" id="sauvegarde" accept=".json,application/json" hidden>
       <p class="note">Tes étiquettes restent dans ce navigateur. Garde aussi une sauvegarde en fichier.</p>
       <p class="note">Protocole de l'imprimante documenté par <a href="https://github.com/0xMH/fichero-printer">0xMH</a>.</p>
@@ -147,7 +185,11 @@
   <div id="vueFile">
     <p class="vide" id="fileVide">La file est vide. Ajoute des étiquettes avec le bouton <svg class="ic"><use href="#i-file"/></svg> en haut, puis imprime-les d'un coup.</p>
     <div id="fileListe"></div>
-    <div id="fileFin"><p class="note" id="fileNote"></p><button class="fort" id="fileOk"></button><button class="nu" id="fileVider">Vider la file</button></div>
+    <div id="fileFin">
+      <p class="note" id="fileNote"></p>
+      <button class="fort" id="fileOk"></button>
+      <button class="nu" id="fileVider">Vider la file</button>
+    </div>
   </div>
 </section>
 
@@ -162,33 +204,77 @@
 <dialog id="cal" aria-labelledby="calTitre">
   <h2 id="calTitre">Régler l'alignement</h2>
   <p id="calAide">Imprime un test et tiens l'étiquette avec le mot «&nbsp;haut&nbsp;» en haut à gauche. Si la croix est trop à droite, pousse-la vers la gauche, puis réimprime.</p>
-  <div id="calEtq" tabindex="0" role="application" aria-label="Décalage de l'impression, flèches pour pousser"><canvas id="calDessin"></canvas></div>
-  <div class="pas"><button data-cal="-1,0" aria-label="Pousser vers la gauche">←</button><output id="calX"></output><button data-cal="1,0" aria-label="Pousser vers la droite">→</button></div>
-  <div class="pas"><button data-cal="0,-1" aria-label="Pousser vers le haut">↑</button><output id="calY"></output><button data-cal="0,1" aria-label="Pousser vers le bas">↓</button></div>
+  <div id="calEtq" tabindex="0" role="application" aria-label="Décalage de l'impression, flèches pour pousser">
+    <canvas id="calDessin"></canvas>
+  </div>
+  <div class="pas">
+    <button data-cal="-1,0" aria-label="Pousser vers la gauche">←</button>
+    <output id="calX"></output>
+    <button data-cal="1,0" aria-label="Pousser vers la droite">→</button>
+  </div>
+  <div class="pas">
+    <button data-cal="0,-1" aria-label="Pousser vers le haut">↑</button>
+    <output id="calY"></output>
+    <button data-cal="0,1" aria-label="Pousser vers le bas">↓</button>
+  </div>
   <p class="note" id="calRepere"></p>
   <button id="calTest">Imprimer un test</button>
   <p class="note" id="calMsg" role="status"></p>
-  <div class="fin"><button id="calZero" class="nu" aria-label="Remettre la correction à zéro">À zéro</button><span class="g"></span><button id="calFermer" class="nu">Annuler</button><button id="calOk">Enregistrer</button></div>
+  <div class="fin">
+    <button id="calZero" class="nu" aria-label="Remettre la correction à zéro">À zéro</button>
+    <span class="g"></span>
+    <button id="calFermer" class="nu">Annuler</button>
+    <button id="calOk">Enregistrer</button>
+  </div>
 </dialog>
+
 <dialog id="choixIcone" aria-label="Choisir une icône">
-  <div style="display:flex;gap:8px"><input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off"><button id="fermeIcone">Fermer</button></div>
-  <div id="familles"></div><div id="icones"></div>
+  <div class="recherche">
+    <input id="chercheIcone" type="search" placeholder="Farine, chat, wifi…" aria-label="Chercher une icône" autocomplete="off">
+    <button id="fermeIcone">Fermer</button>
+  </div>
+  <div id="familles"></div>
+  <div id="icones"></div>
 </dialog>
+
 <dialog id="changer" aria-labelledby="changerTitre">
   <i class="pastille" id="changerPastille"></i>
   <h2 id="changerTitre"></h2>
   <p id="changerTexte"></p>
-  <div class="fin"><button id="changerNon" class="nu">Annuler</button><button id="changerOk" class="fort" autofocus>C'est fait, continuer</button></div>
+  <div class="fin">
+    <button id="changerNon" class="nu">Annuler</button>
+    <button id="changerOk" class="fort" autofocus>C'est fait, continuer</button>
+  </div>
 </dialog>
+
 <dialog id="fiche" aria-labelledby="ficheTitre">
   <h2 id="ficheTitre" tabindex="-1" autofocus></h2>
-  <div class="champ"><label class="lib" for="rNom">Nom</label><input id="rNom" maxlength="30" autocomplete="off"></div>
-  <div class="champ"><div class="lib">Taille, en mm</div><div id="rTailles"></div>
-    <div class="deux"><label>Largeur du rouleau<input id="rLar" type="number" inputmode="numeric" min="12" max="16"></label><label>Longueur de l'étiquette<input id="rLon" type="number" inputmode="numeric" min="10" max="120"></label></div></div>
-  <div class="champ"><div class="lib">Couleur</div><div id="rCouleurs"></div><label class="ligne">Autre couleur<input id="rCouleur" type="color"></label></div>
+  <div class="champ">
+    <label class="lib" for="rNom">Nom</label>
+    <input id="rNom" maxlength="30" autocomplete="off">
+  </div>
+  <div class="champ">
+    <div class="lib">Taille, en mm</div>
+    <div id="rTailles"></div>
+    <div class="deux">
+      <label>Largeur du rouleau<input id="rLar" type="number" inputmode="numeric" min="12" max="16"></label>
+      <label>Longueur de l'étiquette<input id="rLon" type="number" inputmode="numeric" min="10" max="120"></label>
+    </div>
+  </div>
+  <div class="champ">
+    <div class="lib">Couleur</div>
+    <div id="rCouleurs"></div>
+    <label class="ligne">Autre couleur<input id="rCouleur" type="color"></label>
+  </div>
   <p class="note" id="ficheMsg" role="status"></p>
-  <div class="fin"><button id="ficheOter" class="rond" aria-label="Supprimer ce rouleau" title="Supprimer"><svg class="ic"><use href="#i-oter"/></svg></button><span class="g"></span><button id="ficheNon" class="nu">Annuler</button><button id="ficheOk" class="fort">Enregistrer</button></div>
+  <div class="fin">
+    <button id="ficheOter" class="rond" aria-label="Supprimer ce rouleau" title="Supprimer"><svg class="ic"><use href="#i-oter"/></svg></button>
+    <span class="g"></span>
+    <button id="ficheNon" class="nu">Annuler</button>
+    <button id="ficheOk" class="fort">Enregistrer</button>
+  </div>
 </dialog>
+
 <div id="avis" role="status" hidden></div>
 
 <!-- L'ordre compte : chaque fichier utilise les précédents, main.js démarre la page. -->

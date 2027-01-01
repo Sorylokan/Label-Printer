@@ -1,5 +1,20 @@
 "use strict";
-$("#annuler").onclick=()=>remonter(passe,futur);$("#retablir").onclick=()=>remonter(futur,passe);
-addEventListener("pagehide",valider);
-densite();etat();garder();sel=doc.items[0]?.id??null;tout();onglet(sel?"modifier":"ajouter");
-Promise.allSettled(POLICES.map(p=>document.fonts.load(`${p[1]} 20px "${p[0]}"`,"Aé"))).then(()=>{dessiner();cartes()});
+
+$("#annuler").onclick = annuler;
+$("#retablir").onclick = retablir;
+addEventListener("pagehide", valider);
+
+noirceur();
+afficherEtat();
+garder();
+selection = doc.items[0]?.id ?? null;
+toutAfficher();
+onglet(selection ? "modifier" : "ajouter");
+
+// Un canvas n'attend pas les polices : on redessine quand elles sont arrivées, ou en échec.
+Promise.allSettled(
+  POLICES.map(({ famille, graisse }) => document.fonts.load(`${graisse} 20px "${famille}"`, "Aé")),
+).then(() => {
+  dessiner();
+  cartes();
+});

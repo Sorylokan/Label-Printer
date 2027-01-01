@@ -1,64 +1,200 @@
 "use strict";
-/* ================= Rouleaux ================= */
-const mm=r=>`${fr(r.lar)} × ${fr(r.lon)}`;
-const TAILLES=[[12,22],[12,30],[12,40],[14,30],[15,30],[15,50]];
-const COULEURS=[["Blanc",PAPIER],["Jaune","#e6c564"],["Orange","#dd9a63"],["Rose","#dfa0aa"],["Violet","#b9a3cf"],["Bleu","#93b6c9"],["Vert","#a3bf95"],["Argent","#b9b8b4"]];
+// Étagère de rouleaux : choisir, ajouter, modifier, supprimer.
 
-function rouleaux(){
-  const ici=rouleauDe(doc),plusieurs=reglages.rouleaux.length>1;
-  $("#rouleaux").replaceChildren(...reglages.rouleaux.map(r=>{
-    const d=document.createElement("div"),choisi=r===ici;d.className="rang"+(choisi?" ici":"");
-    d.innerHTML=`<button class="qui" aria-pressed="${choisi}"><i class="pastille"></i><span class="g"><b></b>${plusieurs&&r.id===reglages.enPlace?"<small>dans l'imprimante</small>":""}</span><span class="mesures">${mm(r)} mm</span></button>${choisi?`<button class="rond" aria-label="Modifier ce rouleau" title="Modifier">${ic("crayon")}</button>`:""}`;
-    d.querySelector("b").textContent=r.nom;d.querySelector("i").style.background=r.couleur;
-    d.querySelector(".qui").onclick=()=>prendre(r);if(choisi)d.querySelector(".rond").onclick=()=>fiche(r);
-    return d}));
-  texteCal();
-}
-function adapter(d,lon,lar){                 // change la taille d'une étiquette en gardant sa mise en page
-  const avant=doc;doc=d;                     // tourner() travaille sur l'étiquette ouverte
-  if(lon!==d.lon){const r=lon/d.lon,l=lon*DPM;for(const i of d.items){
-    if(i.rot){const c=(i.x+i.w/2)*r;placer(i,c,i.y+i.h/2);continue}delete i.bw;delete i.bh;
-    if(["qr","image","icone"].includes(i.type)){i.x=Math.round(i.x*r);if(i.w>l){i.w=l;if(i.type!=="image")i.h=l}i.x=borne(i.x,0,l-i.w)}
-    else{i.x=Math.round(i.x*r);i.w=Math.max(1,Math.round(i.w*r))}}}
-  d.lon=lon;d.lar=lar;for(const i of d.items)if(i.rot)tourner(i,i.rot);
-  doc=avant;
-}
-function prendre(r){adapter(doc,r.lon,r.lar);doc.rouleau=r.id;change();rouleaux()}
+// Largeur × longueur, en mm.
+const TAILLES = [
+  [12, 22],
+  [12, 30],
+  [12, 40],
+  [14, 30],
+  [15, 30],
+  [15, 50],
+];
+const COULEURS = [
+  ["Blanc", PAPIER],
+  ["Jaune", "#e6c564"],
+  ["Orange", "#dd9a63"],
+  ["Rose", "#dfa0aa"],
+  ["Violet", "#b9a3cf"],
+  ["Bleu", "#93b6c9"],
+  ["Vert", "#a3bf95"],
+  ["Argent", "#b9b8b4"],
+];
 
-/* ---------- Fiche d'un rouleau ---------- */
-let enFiche=null;
-function fiche(r){
-  enFiche=r;$("#ficheTitre").textContent=r?"Modifier le rouleau":"Nouveau rouleau";
-  const v=r||{nom:"Jaune",lar:14,lon:30,couleur:COULEURS[1][1]};
-  $("#rNom").value=v.nom;$("#rLar").value=v.lar;$("#rLon").value=v.lon;$("#rCouleur").value=v.couleur;
-  $("#ficheOter").hidden=!r||reglages.rouleaux.length<2;$("#ficheMsg").textContent="";
-  marquer();$("#fiche").showModal();
+const dimensions = ({ lar, lon }) => `${nombreFr(lar)} × ${nombreFr(lon)}`;
+
+// ---------- Liste ----------
+
+function rouleaux() {
+  $("#rouleaux").replaceChildren(...reglages.rouleaux.map(ligneRouleau));
+  texteCorrection();
 }
-function marquer(){
-  document.querySelectorAll("#rTailles button").forEach((b,i)=>b.setAttribute("aria-pressed",+$("#rLar").value===TAILLES[i][0]&&+$("#rLon").value===TAILLES[i][1]));
-  document.querySelectorAll("#rCouleurs button").forEach((b,i)=>b.setAttribute("aria-pressed",$("#rCouleur").value===COULEURS[i][1]));
+
+function ligneRouleau(rouleau) {
+  const choisi = rouleau === rouleauDe(doc);
+  const enPlace = reglages.rouleaux.length > 1 && rouleau.id === reglages.enPlace;
+  const ligne = document.createElement("div");
+  ligne.className = `rang${choisi ? " ici" : ""}`;
+  ligne.innerHTML = `
+    <button class="qui" aria-pressed="${choisi}">
+      <i class="pastille"></i>
+      <span class="g"><b></b>${enPlace ? "<small>dans l'imprimante</small>" : ""}</span>
+      <span class="mesures">${dimensions(rouleau)} mm</span>
+    </button>
+    ${choisi ? `<button class="rond" aria-label="Modifier ce rouleau" title="Modifier">${picto("crayon")}</button>` : ""}`;
+  ligne.querySelector("b").textContent = rouleau.nom;
+  ligne.querySelector("i").style.background = rouleau.couleur;
+  ligne.querySelector(".qui").onclick = () => prendre(rouleau);
+  if (choisi) ligne.querySelector(".rond").onclick = () => ouvrirFiche(rouleau);
+  return ligne;
 }
-$("#rTailles").innerHTML=TAILLES.map(([a,b])=>`<button>${a} × ${b}</button>`).join("");
-document.querySelectorAll("#rTailles button").forEach((b,i)=>b.onclick=()=>{[$("#rLar").value,$("#rLon").value]=TAILLES[i];marquer()});
-$("#rCouleurs").innerHTML=COULEURS.map(([n,c])=>`<button aria-label="${n}" title="${n}" style="background:${c}"></button>`).join("");
-document.querySelectorAll("#rCouleurs button").forEach((b,i)=>b.onclick=()=>{
-  const n=$("#rNom").value.trim();if(!n||COULEURS.some(c=>c[0]===n))$("#rNom").value=COULEURS[i][0];   // ne remplace pas un nom choisi à la main
-  $("#rCouleur").value=COULEURS[i][1];marquer()});
-for(const n of["#rLar","#rLon","#rCouleur"])$(n).oninput=marquer;
-$("#ajouterRouleau").onclick=()=>fiche(null);
-$("#ficheNon").onclick=()=>$("#fiche").close();
-$("#ficheOk").onclick=()=>{
-  const v={nom:$("#rNom").value.trim()||"Rouleau",lon:num($("#rLon").value,10,120,30),lar:num($("#rLar").value,12,16,14),couleur:$("#rCouleur").value};
-  $("#fiche").close();valider();
-  if(!enFiche){const r={id:uid(),...v,cal:{x:0,y:0}};reglages.rouleaux.push(r);garderReglages();prendre(r);return}
-  Object.assign(enFiche,v);garderReglages();
-  for(const d of biblio)if(d.rouleau===enFiche.id)adapter(d,v.lon,v.lar);
-  passe=[];futur=[];fige=JSON.stringify(doc);garder();tout();                     // annuler ramènerait l'ancienne taille
+
+function prendre(rouleau) {
+  adapter(doc, rouleau.lon, rouleau.lar);
+  doc.rouleau = rouleau.id;
+  change();
+  rouleaux();
+}
+
+// Change la taille d'une étiquette en gardant sa mise en page : tout se déplace en
+// proportion, mais QR codes, images et icônes ne sont pas déformés.
+function adapter(d, lon, lar) {
+  const ouverte = doc;
+  doc = d; // tourner() travaille sur l'étiquette ouverte
+  if (lon !== d.lon) {
+    const rapport = lon / d.lon;
+    const longueur = lon * POINTS_PAR_MM;
+    for (const it of d.items) adapterElement(it, rapport, longueur);
+  }
+  d.lon = lon;
+  d.lar = lar;
+  for (const it of d.items) if (it.rot) tourner(it, it.rot);
+  doc = ouverte;
+}
+
+function adapterElement(it, rapport, longueur) {
+  if (it.rot) {
+    placer(it, (it.x + it.w / 2) * rapport, it.y + it.h / 2);
+    return;
+  }
+  delete it.bw;
+  delete it.bh;
+  it.x = Math.round(it.x * rapport);
+  if (!["qr", "image", "icone"].includes(it.type)) {
+    it.w = Math.max(1, Math.round(it.w * rapport));
+    return;
+  }
+  if (it.w > longueur) {
+    it.w = longueur;
+    if (it.type !== "image") it.h = longueur;
+  }
+  it.x = borne(it.x, 0, longueur - it.w);
+}
+
+// ---------- Fiche d'un rouleau ----------
+
+let enFiche = null; // null pour un nouveau rouleau
+
+function ouvrirFiche(rouleau) {
+  enFiche = rouleau;
+  const [nom, couleur] = COULEURS[1];
+  const valeursFiche = rouleau || { nom, couleur, lar: 14, lon: 30 };
+  $("#ficheTitre").textContent = rouleau ? "Modifier le rouleau" : "Nouveau rouleau";
+  $("#rNom").value = valeursFiche.nom;
+  $("#rLar").value = valeursFiche.lar;
+  $("#rLon").value = valeursFiche.lon;
+  $("#rCouleur").value = valeursFiche.couleur;
+  $("#ficheOter").hidden = !rouleau || reglages.rouleaux.length < 2;
+  $("#ficheMsg").textContent = "";
+  marquerChoix();
+  $("#fiche").showModal();
+}
+
+function marquerChoix() {
+  const lar = +$("#rLar").value;
+  const lon = +$("#rLon").value;
+  $$("#rTailles button").forEach((bouton, i) => {
+    bouton.setAttribute("aria-pressed", lar === TAILLES[i][0] && lon === TAILLES[i][1]);
+  });
+  $$("#rCouleurs button").forEach((bouton, i) => {
+    bouton.setAttribute("aria-pressed", $("#rCouleur").value === COULEURS[i][1]);
+  });
+}
+
+$("#rTailles").innerHTML = TAILLES.map(([lar, lon]) => `<button>${lar} × ${lon}</button>`).join("");
+$$("#rTailles button").forEach((bouton, i) => {
+  bouton.onclick = () => {
+    [$("#rLar").value, $("#rLon").value] = TAILLES[i];
+    marquerChoix();
+  };
+});
+
+$("#rCouleurs").innerHTML = COULEURS.map(
+  ([nom, couleur]) =>
+    `<button aria-label="${nom}" title="${nom}" style="background: ${couleur}"></button>`,
+).join("");
+$$("#rCouleurs button").forEach((bouton, i) => {
+  bouton.onclick = () => {
+    // Le nom suit la couleur, sauf s'il a été choisi à la main.
+    const nom = $("#rNom").value.trim();
+    if (!nom || COULEURS.some(([connu]) => connu === nom)) $("#rNom").value = COULEURS[i][0];
+    $("#rCouleur").value = COULEURS[i][1];
+    marquerChoix();
+  };
+});
+
+for (const champ of ["#rLar", "#rLon", "#rCouleur"]) $(champ).oninput = marquerChoix;
+$("#ajouterRouleau").onclick = () => ouvrirFiche(null);
+$("#ficheNon").onclick = () => $("#fiche").close();
+
+$("#ficheOk").onclick = () => {
+  const saisie = {
+    nom: $("#rNom").value.trim() || "Rouleau",
+    lon: entier($("#rLon").value, 10, 120, 30),
+    lar: entier($("#rLar").value, 12, 16, 14),
+    couleur: $("#rCouleur").value,
+  };
+  $("#fiche").close();
+  valider();
+  if (!enFiche) {
+    const rouleau = { id: uid(), ...saisie, cal: { x: 0, y: 0 } };
+    reglages.rouleaux.push(rouleau);
+    garderReglages();
+    prendre(rouleau);
+    return;
+  }
+
+  Object.assign(enFiche, saisie);
+  garderReglages();
+  for (const d of biblio) {
+    if (d.rouleau === enFiche.id) adapter(d, saisie.lon, saisie.lar);
+  }
+  oublierHistorique(); // annuler rendrait à l'étiquette la taille de l'ancien rouleau
+  garder();
+  toutAfficher();
 };
-$("#ficheOter").onclick=()=>{
-  const n=biblio.filter(d=>d.rouleau===enFiche.id).length;
-  if(n){$("#ficheMsg").textContent=n>1?`${n} étiquettes utilisent ce rouleau. Change-les de rouleau d'abord.`:"Une étiquette utilise ce rouleau. Change-la de rouleau d'abord.";return}
-  const r=enFiche,place=reglages.enPlace;reglages.rouleaux=reglages.rouleaux.filter(o=>o!==r);if(reglages.enPlace===enFiche.id)reglages.enPlace=doc.rouleau;
-  garderReglages();$("#fiche").close();rouleaux();
-  avis(`Rouleau « ${r.nom} » supprimé.`,"Remettre",()=>{reglages.rouleaux.push(r);reglages.enPlace=place;garderReglages();rouleaux()});
+
+$("#ficheOter").onclick = () => {
+  const utilisations = biblio.filter((d) => d.rouleau === enFiche.id).length;
+  if (utilisations) {
+    $("#ficheMsg").textContent =
+      utilisations > 1
+        ? `${utilisations} étiquettes utilisent ce rouleau. Change-les de rouleau d'abord.`
+        : "Une étiquette utilise ce rouleau. Change-la de rouleau d'abord.";
+    return;
+  }
+
+  const supprime = enFiche;
+  const { enPlace } = reglages;
+  reglages.rouleaux = reglages.rouleaux.filter((r) => r !== supprime);
+  if (enPlace === supprime.id) reglages.enPlace = doc.rouleau;
+  garderReglages();
+  $("#fiche").close();
+  rouleaux();
+  avis(`Rouleau « ${supprime.nom} » supprimé.`, "Remettre", () => {
+    reglages.rouleaux.push(supprime);
+    reglages.enPlace = enPlace;
+    garderReglages();
+    rouleaux();
+  });
 };

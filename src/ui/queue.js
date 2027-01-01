@@ -1,56 +1,190 @@
 "use strict";
-/* ================= File d'impression ================= */
-// [{doc, copies, fait}] : fait compte les étiquettes déjà sorties, pour reprendre après un arrêt
-const docDe=f=>biblio.find(d=>d.id===f.doc);
-let file=lire("etq.file",[]);
-file=(Array.isArray(file)?file:[]).filter(f=>f&&docDe(f)).map(f=>({doc:f.doc,copies:num(f.copies,1,50,1),fait:num(f.fait,0,SERIE_MAX,0)}));
-const garderFile=()=>{ecrire("etq.file",file);fileVue()};
-const prevues=f=>estSerie(docDe(f))?valeurs(docDe(f)).length:f.copies;
-const reste=f=>Math.max(0,prevues(f)-f.fait);
-const totalFile=()=>file.reduce((s,f)=>s+reste(f),0);
+// File d'impression : plusieurs étiquettes, copies et séries imprimées d'un coup.
 
-function parRouleau(){                       // le rouleau en place d'abord, puis dans l'ordre de la file
-  const g=new Map();for(const f of file){const r=rouleauDe(docDe(f));if(!g.has(r))g.set(r,[]);g.get(r).push(f)}
-  return[...g].sort((a,b)=>(b[0].id===reglages.enPlace)-(a[0].id===reglages.enPlace));
-}
-function fileVue(){
-  file=file.filter(docDe);const n=totalFile(),g=parRouleau();
-  $("#fileNb").textContent=n?` ${n}`:"";
-  $("#fileListe").replaceChildren(...g.flatMap(([r,fs])=>{
-    const t=document.createElement("h3");t.textContent=`${r.nom} ${mm(r)}`;
-    return[t,...fs.map(f=>{
-      const d=docDe(f),v=valeurs(d),l=document.createElement("div");l.className="rang"+(reste(f)?"":" fini");
-      l.innerHTML=`<span class="g"><b></b><small></small></span>${estSerie(d)?"":`<span class="pas"><button aria-label="Une copie de moins">−</button><output>${f.copies}</output><button aria-label="Une copie de plus">+</button></span>`}<button class="rond" aria-label="Retirer de la file" title="Retirer">${ic("oter")}</button>`;
-      l.prepend(vignette(d));l.querySelector("b").textContent=d.nom||"Sans nom";
-      l.querySelector("small").textContent=[estSerie(d)&&`${v[0]} à ${v[v.length-1]}`,f.fait&&`${f.fait} imprimée${f.fait>1?"s":""}`].filter(Boolean).join(", ");
-      l.querySelectorAll(".pas button").forEach((b,i)=>b.onclick=()=>{f.copies=borne(f.copies+(i?1:-1),Math.max(1,f.fait),50);garderFile()});
-      l.querySelector(":scope>.rond").onclick=()=>{file=file.filter(x=>x!==f);garderFile()};
-      return l})]}));
-  $("#fileVide").hidden=!!file.length;$("#fileFin").hidden=!file.length;
-  $("#fileNote").hidden=g.length<2;$("#fileNote").textContent=`${g.length} rouleaux : pause à chaque changement.`;
-  $("#fileOk").textContent=file.some(f=>f.fait)?`Reprendre, ${n} à imprimer`:n>1?`Imprimer les ${n} étiquettes`:"Imprimer l'étiquette";
-}
-function vueFile(oui){document.body.classList.toggle("file",oui);document.querySelectorAll("[data-liste]").forEach(b=>b.setAttribute("aria-pressed",(b.dataset.liste==="file")===oui))}
-document.querySelectorAll("[data-liste]").forEach(b=>b.onclick=()=>vueFile(b.dataset.liste==="file"));
+const etiquetteDe = (entree) => biblio.find((d) => d.id === entree.doc);
 
-$("#enFile").onclick=()=>{
-  valider();const f=file.find(f=>f.doc===doc.id&&reste(f)),voir=()=>{onglet("biblio");vueFile(true)};
-  if(f&&estSerie(doc))return avis("Cette série est déjà dans la file.","Voir la file",voir);
-  if(f)f.copies=borne(f.copies+copies(),1,50);else file.push({doc:doc.id,copies:copies(),fait:0});
-  garderFile();avis("Ajoutée à la file.","Voir la file",voir);
-};
-$("#fileVider").onclick=()=>{const avant=file;file=[];garderFile();avis("File vidée.","Remettre",()=>{file=avant;garderFile()})};
-$("#fileOk").onclick=async()=>{
-  valider();if(imp.occupe)return;const total=totalFile(),avant=file.map(f=>({...f,fait:0}));let n=0;
-  for(const[r,fs]of parRouleau()){
-    const travaux=fs.flatMap(f=>{const d=docDe(f),v=valeurs(d),s=estSerie(d);
-      return Array.from({length:reste(f)},(_,i)=>{const k=f.fait+i;return{d:r.cal,rendu:async()=>{await chargees(d);return rendre(d,s?v[k]:null)},fini:()=>{f.fait++;garderFile()}}})});
-    if(!travaux.length)continue;
-    const fait=n?`${n} étiquette${n>1?"s":""} imprimée${n>1?"s":""}, `:"";
-    if(!await rouleauPret(r,fait+(travaux.length>1?`${travaux.length} à imprimer sur celui-ci.`:"1 à imprimer sur celui-ci.")))return;
-    if(!await lancer(travaux,direAvis,n,total))return;
-    n+=travaux.length;
+// fait compte les étiquettes déjà sorties : après un arrêt, on reprend là.
+let file = chargerFile();
+
+function chargerFile() {
+  const gardee = lire("etq.file", []);
+  if (!Array.isArray(gardee)) return [];
+  return gardee
+    .filter((entree) => entree && etiquetteDe(entree))
+    .map((entree) => ({
+      doc: entree.doc,
+      copies: entier(entree.copies, 1, 50, 1),
+      fait: entier(entree.fait, 0, SERIE_MAX, 0),
+    }));
+}
+
+function garderFile() {
+  ecrire("etq.file", file);
+  fileVue();
+}
+
+function reste(entree) {
+  const d = etiquetteDe(entree);
+  const prevues = estSerie(d) ? valeurs(d).length : entree.copies;
+  return Math.max(0, prevues - entree.fait);
+}
+
+const totalFile = () => file.reduce((somme, entree) => somme + reste(entree), 0);
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+
+// Rend [[rouleau, entrées]], en commençant par le rouleau déjà dans l'imprimante.
+function parRouleau() {
+  const groupes = new Map();
+  for (const entree of file) {
+    const rouleau = rouleauDe(etiquetteDe(entree));
+    if (!groupes.has(rouleau)) groupes.set(rouleau, []);
+    groupes.get(rouleau).push(entree);
   }
-  file=file.filter(reste);garderFile();                                           // garde ce qui a été ajouté pendant l'impression
-  avis(n>1?`File terminée : ${n} étiquettes.`:"File terminée.","Remettre la file",()=>{file=avant;garderFile()});
+  const enPlace = ([rouleau]) => rouleau.id === reglages.enPlace;
+  return [...groupes].sort((a, b) => enPlace(b) - enPlace(a));
+}
+
+// ---------- Affichage ----------
+
+function fileVue() {
+  file = file.filter(etiquetteDe); // une étiquette supprimée quitte la file
+  const total = totalFile();
+  const groupes = parRouleau();
+  const commencee = file.some((entree) => entree.fait);
+
+  $("#fileNb").textContent = total ? ` ${total}` : "";
+  $("#fileListe").replaceChildren(
+    ...groupes.flatMap(([rouleau, entrees]) => {
+      const titre = document.createElement("h3");
+      titre.textContent = `${rouleau.nom} ${dimensions(rouleau)}`;
+      return [titre, ...entrees.map(ligneFile)];
+    }),
+  );
+  $("#fileVide").hidden = file.length > 0;
+  $("#fileFin").hidden = !file.length;
+  $("#fileNote").hidden = groupes.length < 2;
+  $("#fileNote").textContent = `${groupes.length} rouleaux : pause à chaque changement.`;
+  if (commencee) $("#fileOk").textContent = `Reprendre, ${total} à imprimer`;
+  else if (total > 1) $("#fileOk").textContent = `Imprimer les ${total} étiquettes`;
+  else $("#fileOk").textContent = "Imprimer l'étiquette";
+}
+
+function ligneFile(entree) {
+  const d = etiquetteDe(entree);
+  const serie = estSerie(d);
+  const numeros = valeurs(d);
+  const details = [];
+  if (serie) details.push(`${numeros[0]} à ${numeros.at(-1)}`);
+  if (entree.fait) details.push(pluriel(entree.fait, "imprimée"));
+
+  const compteurCopies = `<span class="pas">
+      <button aria-label="Une copie de moins">−</button>
+      <output>${entree.copies}</output>
+      <button aria-label="Une copie de plus">+</button>
+    </span>`;
+  const ligne = document.createElement("div");
+  ligne.className = `rang${reste(entree) ? "" : " fini"}`;
+  ligne.innerHTML = `
+    <span class="g"><b></b><small></small></span>
+    ${serie ? "" : compteurCopies}
+    <button class="rond" aria-label="Retirer de la file" title="Retirer">${picto("oter")}</button>`;
+  ligne.prepend(vignette(d));
+  ligne.querySelector("b").textContent = d.nom || "Sans nom";
+  ligne.querySelector("small").textContent = details.join(", ");
+
+  if (!serie) {
+    const [moins, plus] = ligne.querySelectorAll(".pas button");
+    const changerCopies = (pas) => () => {
+      entree.copies = borne(entree.copies + pas, Math.max(1, entree.fait), 50);
+      garderFile();
+    };
+    moins.onclick = changerCopies(-1);
+    plus.onclick = changerCopies(1);
+  }
+  ligne.querySelector(".rond").onclick = () => {
+    file = file.filter((autre) => autre !== entree);
+    garderFile();
+  };
+  return ligne;
+}
+
+function montrerFile(oui) {
+  document.body.classList.toggle("file", oui);
+  for (const bouton of $$("[data-liste]")) {
+    bouton.setAttribute("aria-pressed", (bouton.dataset.liste === "file") === oui);
+  }
+}
+
+for (const bouton of $$("[data-liste]")) {
+  bouton.onclick = () => montrerFile(bouton.dataset.liste === "file");
+}
+
+// ---------- Remplir et imprimer ----------
+
+$("#enFile").onclick = () => {
+  valider();
+  const voir = () => {
+    onglet("biblio");
+    montrerFile(true);
+  };
+  const presente = file.find((entree) => entree.doc === doc.id && reste(entree));
+  if (presente && estSerie(doc)) {
+    avis("Cette série est déjà dans la file.", "Voir la file", voir);
+    return;
+  }
+  if (presente) presente.copies = borne(presente.copies + copies(), 1, 50);
+  else file.push({ doc: doc.id, copies: copies(), fait: 0 });
+  garderFile();
+  avis("Ajoutée à la file.", "Voir la file", voir);
+};
+
+const proposerRetour = (texte, bouton, avant) =>
+  avis(texte, bouton, () => {
+    file = avant;
+    garderFile();
+  });
+
+$("#fileVider").onclick = () => {
+  const avant = file;
+  file = [];
+  garderFile();
+  proposerRetour("File vidée.", "Remettre", avant);
+};
+
+function travauxPour(entree, rouleau) {
+  const d = etiquetteDe(entree);
+  const numeros = valeurs(d);
+  const serie = estSerie(d);
+  const fini = () => {
+    entree.fait++;
+    garderFile();
+  };
+  return Array.from({ length: reste(entree) }, (_, i) =>
+    travailPour(d, rouleau, serie ? numeros[entree.fait + i] : null, fini),
+  );
+}
+
+$("#fileOk").onclick = async () => {
+  valider();
+  if (imprimante.occupe) return;
+  const total = totalFile();
+  const avant = file.map((entree) => ({ ...entree, fait: 0 }));
+  let sorties = 0;
+
+  for (const [rouleau, entrees] of parRouleau()) {
+    const travaux = entrees.flatMap((entree) => travauxPour(entree, rouleau));
+    if (!travaux.length) continue;
+    const bilan = sorties
+      ? `${pluriel(sorties, "étiquette")} ${sorties > 1 ? "imprimées" : "imprimée"}, `
+      : "";
+    const precision = `${bilan}${travaux.length} à imprimer sur celui-ci.`;
+    if (!(await rouleauPret(rouleau, precision))) return;
+    if (!(await lancer(travaux, direAvis, sorties, total))) return;
+    sorties += travaux.length;
+  }
+
+  file = file.filter(reste); // garde ce qui a été ajouté pendant l'impression
+  garderFile();
+  const texte = sorties > 1 ? `File terminée : ${sorties} étiquettes.` : "File terminée.";
+  proposerRetour(texte, "Remettre la file", avant);
 };

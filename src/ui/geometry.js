@@ -1,26 +1,103 @@
 "use strict";
-/* ================= Angle : la boîte tourne autour de son centre ================= */
-const angle=a=>{a=Math.round(a);a=((a+180)%360+360)%360-180;return a===-180?180:a};
-const cs=it=>{const a=(it.rot||0)*Math.PI/180;return[Math.cos(a),Math.sin(a)]};
-const demi=it=>{const[c,s]=cs(it).map(Math.abs);return[(it.w*c+it.h*s)/2,(it.w*s+it.h*c)/2]};   // demi-encombrement une fois tournée
-const surCote=it=>Math.abs(cs(it)[1])>.71;
-function placer(it,x,y){it.x=Math.round(x-it.w/2);it.y=Math.round(y-it.h/2)}
-function retenir(it){                        // garde toujours un bout attrapable sur l'étiquette
-  const[a,b]=demi(it),m=Math.min(8,2*a),n=Math.min(8,2*b);placer(it,borne(it.x+it.w/2,m-a,W()-m+a),borne(it.y+it.h/2,n-b,TETE-n+b));
+// Placement des éléments. x, y, w, h décrivent la boîte avant rotation ;
+// elle tourne ensuite autour de son centre.
+
+// Ramène un angle entre -179 et 180 degrés.
+function normaliserAngle(degres) {
+  const angle = ((((Math.round(degres) + 180) % 360) + 360) % 360) - 180;
+  return angle === -180 ? 180 : angle;
 }
-function tourner(it,a){                      // rétrécit au besoin pour que tout reste sur l'étiquette
-  const x=it.x+it.w/2,y=it.y+it.h/2,w=it.bw??=it.w,h=it.bh??=it.h;it.rot=angle(a);
-  const[c,s]=cs(it).map(Math.abs),l=W();
-  if(it.type==="trait"){it.w=Math.max(4,Math.floor(Math.min(w,c>.01?(l-h*s)/c:w,s>.01?(TETE-h*c)/s:w)));it.h=h}
-  else{const k=Math.min(1,l/(w*c+h*s),TETE/(w*s+h*c));it.w=Math.max(4,Math.floor(w*k));it.h=Math.max(4,Math.floor(h*k))}
-  const[p,q]=demi(it);placer(it,p*2>=l?l/2:borne(x,p,l-p),q*2>=TETE?TETE/2:borne(y,q,TETE-q));
+
+function cosSin(it) {
+  const radians = ((it.rot || 0) * Math.PI) / 180;
+  return [Math.cos(radians), Math.sin(radians)];
 }
-function remplir(it){
-  const l=W();delete it.bw;delete it.bh;
-  if(it.type==="qr")it.w=it.h=Math.min(TETE,l);
-  else if(it.type==="trait"){const[c,s]=cs(it).map(Math.abs);it.w=Math.floor(Math.min(c>.01?(l-it.h*s)/c:1e4,s>.01?(TETE-it.h*c)/s:1e4))}
-  else if(!it.rot||it.rot===180){it.w=l;it.h=TETE}
-  else if(Math.abs(it.rot)===90){it.w=TETE;it.h=l}
-  else{const[a,b]=demi(it),k=Math.min(l/2/a,TETE/2/b);it.w=Math.floor(it.w*k);it.h=Math.floor(it.h*k)}
-  placer(it,l/2,TETE/2);
+
+const estSurLeCote = (it) => Math.abs(cosSin(it)[1]) > 0.71; // au-delà de 45°
+
+// Moitié de la place occupée une fois l'élément tourné.
+function demiEncombrement(it) {
+  const [cos, sin] = cosSin(it).map(Math.abs);
+  return [(it.w * cos + it.h * sin) / 2, (it.w * sin + it.h * cos) / 2];
+}
+
+function placer(it, centreX, centreY) {
+  it.x = Math.round(centreX - it.w / 2);
+  it.y = Math.round(centreY - it.h / 2);
+}
+
+// Un élément peut dépasser, mais il en reste toujours 8 points à attraper.
+function retenir(it) {
+  const [demiX, demiY] = demiEncombrement(it);
+  const visibleX = Math.min(8, 2 * demiX);
+  const visibleY = Math.min(8, 2 * demiY);
+  placer(
+    it,
+    borne(it.x + it.w / 2, visibleX - demiX, longueurPoints() - visibleX + demiX),
+    borne(it.y + it.h / 2, visibleY - demiY, HAUTEUR_TETE - visibleY + demiY),
+  );
+}
+
+// Plus grande longueur d'un trait de cette épaisseur qui tient sur l'étiquette à cet angle.
+function longueurMaxTrait(it, epaisseur) {
+  const [cos, sin] = cosSin(it).map(Math.abs);
+  return Math.min(
+    cos > 0.01 ? (longueurPoints() - epaisseur * sin) / cos : Infinity,
+    sin > 0.01 ? (HAUTEUR_TETE - epaisseur * cos) / sin : Infinity,
+  );
+}
+
+// Un élément trop grand pour son nouvel angle rétrécit. bw et bh gardent la taille d'avant
+// la rotation, pour la retrouver en revenant à l'angle de départ.
+function tourner(it, degres) {
+  const centreX = it.x + it.w / 2;
+  const centreY = it.y + it.h / 2;
+  const w = (it.bw ??= it.w);
+  const h = (it.bh ??= it.h);
+  const longueur = longueurPoints();
+  it.rot = normaliserAngle(degres);
+
+  if (it.type === "trait") {
+    it.w = Math.max(4, Math.floor(Math.min(w, longueurMaxTrait(it, h))));
+    it.h = h;
+  } else {
+    const [cos, sin] = cosSin(it).map(Math.abs);
+    const reduction = Math.min(
+      1,
+      longueur / (w * cos + h * sin),
+      HAUTEUR_TETE / (w * sin + h * cos),
+    );
+    it.w = Math.max(4, Math.floor(w * reduction));
+    it.h = Math.max(4, Math.floor(h * reduction));
+  }
+
+  const [demiX, demiY] = demiEncombrement(it);
+  placer(
+    it,
+    demiX * 2 >= longueur ? longueur / 2 : borne(centreX, demiX, longueur - demiX),
+    demiY * 2 >= HAUTEUR_TETE ? HAUTEUR_TETE / 2 : borne(centreY, demiY, HAUTEUR_TETE - demiY),
+  );
+}
+
+function remplir(it) {
+  const longueur = longueurPoints();
+  delete it.bw;
+  delete it.bh;
+  if (it.type === "qr") {
+    it.w = it.h = Math.min(HAUTEUR_TETE, longueur);
+  } else if (it.type === "trait") {
+    it.w = Math.floor(longueurMaxTrait(it, it.h));
+  } else if (!it.rot || it.rot === 180) {
+    it.w = longueur;
+    it.h = HAUTEUR_TETE;
+  } else if (Math.abs(it.rot) === 90) {
+    it.w = HAUTEUR_TETE;
+    it.h = longueur;
+  } else {
+    const [demiX, demiY] = demiEncombrement(it);
+    const zoom = Math.min(longueur / 2 / demiX, HAUTEUR_TETE / 2 / demiY);
+    it.w = Math.floor(it.w * zoom);
+    it.h = Math.floor(it.h * zoom);
+  }
+  placer(it, longueur / 2, HAUTEUR_TETE / 2);
 }
